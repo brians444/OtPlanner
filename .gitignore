@@ -26,3 +26,5 @@ nohup.out
 *.lnk
 .DS_Store
 Thumbs.db
+# Bundle offline (scripts/build-bundle.bat)
+build/

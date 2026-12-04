@@ -48,6 +48,22 @@ JWT, roles, WebSocket y API REST documentada.
 
 ## Puesta en marcha
 
+### Arranque rápido (Windows)
+
+```bat
+scripts\dev.bat            :: crea .venv, config.yaml e instala dependencias si faltan
+scripts\dev.bat --install  :: fuerza reinstalar dependencias
+```
+
+Abre dos ventanas (API con `--reload` en `:8000`, Next en `:3000`) y el navegador en el login.
+
+### Instalación en servidor sin internet
+
+`scripts\build-bundle.bat` genera un ZIP autocontenido (Python embebido, Node portable, NSSM);
+en el servidor se ejecuta `scripts\install.bat`. Ver **[docs/INSTALACION_OFFLINE.md](docs/INSTALACION_OFFLINE.md)**.
+
+### Paso a paso manual
+
 ### 1. Backend
 
 ```bash
@@ -81,7 +97,7 @@ Usuario inicial del seed: **`admin` / `admin123`** (cambiarla en *Usuarios* tras
 ## Tests
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest tests/ -q     # 24 tests de API, reglas y seed
+cd backend && .venv/Scripts/python -m pytest tests/ -q     # tests de API, reglas, seed y seguridad
 ```
 
 ## Estructura
@@ -90,7 +106,7 @@ cd backend && .venv/Scripts/python -m pytest tests/ -q     # 24 tests de API, re
 backend/    API FastAPI: core (config/db/security/ws), models, schemas, crud (reglas), api, utils (seed/excel)
 frontend/   Next.js App Router: lib (api/services/types), hooks, components (board/project/personal/ui), app/(app)
 base_docs/  Kanban.html original, demo.xlsx (seed ficticio), arch.md y style.md (documentos base)
-scripts/    generate_demo_xlsx.py (regenera el dataset demo de forma determinista)
+scripts/    dev.bat (desarrollo), build-bundle.bat + offline/ (instalación offline), generate_demo_xlsx.py
 docs/       Capturas de la aplicación
 Project.md  Documentación completa: arquitectura, modelo de datos, reglas de negocio, API, paridad
 ```

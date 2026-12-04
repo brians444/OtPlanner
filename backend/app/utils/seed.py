@@ -42,7 +42,9 @@ def seed_all() -> None:
         has_proy = db.execute(select(m.Proyecto.id).limit(1)).first()
         if not has_proy:
             excel = (BASE_DIR / settings.seed.excel_path).resolve()
-            if excel.exists():
+            if not settings.seed.excel_path:
+                log.info("Seed sin Excel (excel_path vacío): base nueva con catálogos por defecto.")
+            elif excel.is_file():
                 wb = openpyxl.load_workbook(excel, data_only=True)
                 counts = import_workbook(db, wb, replace=True)
                 db.commit()
