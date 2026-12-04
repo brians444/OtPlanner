@@ -176,7 +176,7 @@ class ComentarioResponse(ORMModel):
 class ComentarioCreate(BaseModel):
     actividad_id: str = ""
     proyecto_id: str = ""
-    autor: str = ""
+    autor: str = ""  # ignorado: el servidor usa el usuario autenticado
     comentario: str = Field(min_length=1)
 
 

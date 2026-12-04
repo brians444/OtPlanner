@@ -43,6 +43,12 @@ def _sheet(wb, name, cols, rows, date_cols=(), dt_cols=(), pct_cols=()):
         c.fill = openpyxl.styles.PatternFill("solid", fgColor="1F4E78")
     for row in rows:
         ws.append(row)
+        # openpyxl convierte en fórmula todo texto que empiece por "=": un usuario
+        # podría inyectar fórmulas (HYPERLINK, etc.) que se ejecuten al abrir el
+        # export. El export nunca escribe fórmulas propias: forzamos texto literal.
+        for cell in ws[ws.max_row]:
+            if cell.data_type == "f":
+                cell.data_type = "s"
     for r in range(2, ws.max_row + 1):
         for ci in date_cols:
             ws.cell(r, ci).number_format = DATE_FMT
