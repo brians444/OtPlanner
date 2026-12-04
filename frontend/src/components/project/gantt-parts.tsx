@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, MessageSquare, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { estadoColor, riskInfo, tagColor } from "@/lib/colors";
@@ -118,6 +119,7 @@ export function ActRow({ a, idx, acts, range, dayPx, actW, gridBg, bands, drag, 
         {bands}
         {s && (
           <div
+            data-gantt-bar={a.id}
             onMouseDown={onBarMouseDown}
             className={cn("absolute rounded cursor-grab active:cursor-grabbing overflow-hidden border border-black/10 shadow-sm",
               drag?.id === a.id && "opacity-80 z-[3]")}
@@ -135,43 +137,71 @@ export function ActRow({ a, idx, acts, range, dayPx, actW, gridBg, bands, drag, 
   );
 }
 
-export function DepSvg({ acts, range, dayPx, actW, extraRows }: {
-  acts: Actividad[]; range: GanttRange; dayPx: number; actW: number; extraRows: number;
-}) {
-  const headerH = 33;
-  const pos = new Map<string, { x1: number; x2: number; y: number }>();
-  acts.forEach((a, i) => {
-    const s = toDate(a.fecha_inicio), e = toDate(a.fecha_fin);
-    if (!s) return;
-    const off = daysBetween(range.min, midnight(s));
-    const dur = e ? Math.max(daysBetween(midnight(s), midnight(e)) + 1, 1) : 1;
-    pos.set(a.id, {
-      x1: actW + off * dayPx,
-      x2: actW + (off + dur) * dayPx,
-      y: headerH + (extraRows + i) * ROWH + ROWH / 2,
+/**
+ * Flechas de dependencia (predecesora → dependiente). Debe renderizarse como hijo directo
+ * del contenedor del Gantt, que tiene que ser `relative`. Las coordenadas se miden del DOM
+ * real (barras con `data-gantt-bar`) relativas a ese contenedor: así quedan alineadas con
+ * filas extra (hitos, ausencias), bordes y durante el arrastre, sin alturas a mano.
+ *
+ * El contenedor se obtiene como `parentElement` del propio <svg> (siempre montado): una
+ * ref del padre todavía es null cuando corre el layout effect del hijo en el primer render.
+ */
+export function DepSvg({ acts }: { acts: Actividad[] }) {
+  const markerId = `gantt-arrow-${useId().replace(/:/g, "")}`;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [geo, setGeo] = useState<{ w: number; h: number; paths: string[] }>({ w: 0, h: 0, paths: [] });
+
+  // Sin array de deps: re-mide tras cada render (incluye cada paso del arrastre).
+  // Solo actualiza estado si cambió, para no entrar en bucle.
+  useLayoutEffect(() => {
+    const c = svgRef.current?.parentElement;
+    if (!c) return;
+    const cr = c.getBoundingClientRect();
+    const pos = new Map<string, { x1: number; x2: number; y: number }>();
+    c.querySelectorAll<HTMLElement>("[data-gantt-bar]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      pos.set(el.dataset.ganttBar!, {
+        x1: r.left - cr.left, x2: r.right - cr.left, y: r.top - cr.top + r.height / 2,
+      });
     });
+    const paths: string[] = [];
+    for (const a of acts) {
+      if (!a.depende_de) continue;
+      const from = pos.get(a.depende_de), to = pos.get(a.id);
+      if (from && to) paths.push(depPath(from, to));
+    }
+    const next = { w: c.scrollWidth, h: c.scrollHeight, paths };
+    setGeo((prev) =>
+      prev.w === next.w && prev.h === next.h && prev.paths.join("|") === next.paths.join("|") ? prev : next);
   });
-  const paths: string[] = [];
-  for (const a of acts) {
-    if (!a.depende_de) continue;
-    const from = pos.get(a.depende_de), to = pos.get(a.id);
-    if (!from || !to) continue;
-    const midX = from.x2 + Math.max((to.x1 - from.x2) / 2, 6);
-    paths.push(`M ${from.x2} ${from.y} H ${midX} V ${to.y} H ${to.x1 - 3}`);
-  }
-  if (!paths.length) return null;
-  const height = headerH + (extraRows + acts.length) * ROWH;
+
   return (
-    <svg className="absolute left-0 top-0 pointer-events-none z-[2]"
-      width={actW + range.totalDays * dayPx} height={height}>
+    <svg ref={svgRef} className="absolute left-0 top-0 pointer-events-none z-[2]" aria-hidden
+      width={geo.paths.length ? geo.w : 0} height={geo.paths.length ? geo.h : 0}>
       <defs>
-        <marker id="gantt-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-          <path d="M0,0 L6,3 L0,6 Z" fill="#e8590c" />
+        <marker id={markerId} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"
+          markerUnits="userSpaceOnUse">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#e8590c" />
         </marker>
       </defs>
-      {paths.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="#e8590c" strokeWidth="1.5" markerEnd="url(#gantt-arrow)" />
+      {geo.paths.map((d, i) => (
+        <path key={i} d={d} fill="none" stroke="#e8590c" strokeWidth="1.5"
+          strokeLinejoin="round" markerEnd={`url(#${markerId})`} />
       ))}
     </svg>
   );
+}
+
+type Pt = { x1: number; x2: number; y: number };
+
+/** Codo simple si la dependiente empieza a la derecha; si se superpone o va hacia
+ *  atrás, rodea por el espacio entre filas en vez de cruzar las barras. */
+function depPath(from: Pt, to: Pt): string {
+  const GAP = 8;
+  if (to.x1 - from.x2 >= GAP * 2) {
+    const midX = from.x2 + (to.x1 - from.x2) / 2;
+    return `M ${from.x2} ${from.y} H ${midX} V ${to.y} H ${to.x1}`;
+  }
+  const midY = from.y + (to.y - from.y) / 2;
+  return `M ${from.x2} ${from.y} H ${from.x2 + GAP} V ${midY} H ${to.x1 - GAP} V ${to.y} H ${to.x1}`;
 }
