@@ -338,6 +338,47 @@ class AusenciaCreate(BaseModel):
     notas: str = ""
 
 
+# ---------- Tareas ----------
+class TareaResponse(ORMModel):
+    id: str
+    titulo: str
+    persona_id: Optional[str]
+    fecha_inicio: date
+    fecha_fin: Optional[date]
+    horas_est: Optional[float]
+    demanda: str
+    hecha: bool
+    notas: str
+    orden: int
+
+
+class TareaCreate(BaseModel):
+    titulo: str = Field(min_length=1, max_length=300)
+    persona_id: Optional[str] = None
+    fecha_inicio: date
+    fecha_fin: Optional[date] = None
+    horas_est: Optional[float] = Field(default=None, ge=0)
+    demanda: str = "Media"
+    notas: str = ""
+
+
+class TareaUpdate(BaseModel):
+    titulo: Optional[str] = Field(default=None, min_length=1, max_length=300)
+    persona_id: Optional[str] = None
+    fecha_inicio: Optional[date] = None
+    fecha_fin: Optional[date] = None
+    horas_est: Optional[float] = Field(default=None, ge=0)
+    demanda: Optional[str] = None
+    hecha: Optional[bool] = None
+    notas: Optional[str] = None
+
+
+class TareaMove(BaseModel):
+    delta_days: int = 0
+    persona_id: Optional[str] = None
+    reassign: bool = False
+
+
 # ---------- Historial ----------
 class HistorialResponse(ORMModel):
     id: str
@@ -361,4 +402,5 @@ class Snapshot(BaseModel):
     listas: List[ListaValorResponse]
     personal: List[PersonaResponse]
     ausencias: List[AusenciaResponse]
+    tareas: List[TareaResponse]
     historial: List[HistorialResponse]

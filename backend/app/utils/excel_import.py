@@ -11,7 +11,7 @@ from ..crud.helpers import key_of, norm
 
 SHEETS = ["Proyectos", "Actividades", "Etiquetas", "Listas", "Comentarios_Act",
           "Historial_Cambios", "Subtareas", "Hitos", "Personal", "Ausencias",
-          "Checklist_Proyecto"]
+          "Tareas", "Checklist_Proyecto"]
 
 
 def find_sheet(wb, prefix: str):
@@ -97,7 +97,7 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
     counts = {}
     if replace:
         for model in (m.Comentario, m.Subtarea, m.ChecklistItem, m.Hito,
-                      m.Actividad, m.Ausencia, m.Persona, m.Etiqueta,
+                      m.Actividad, m.Ausencia, m.Tarea, m.Persona, m.Etiqueta,
                       m.ListaValor, m.HistorialCambio, m.Proyecto):
             db.execute(delete(model))
         db.flush()
@@ -234,6 +234,22 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
             hasta=to_date(r.get("Hasta")) or date.today(),
             notas=clean_text(r.get("Notas"))),
         "ID_Persona")
+
+    def tarea_persona(r):
+        pid = norm(r.get("ID_Persona"))
+        return pid if pid and db.get(m.Persona, pid) else None
+
+    add(m.Tarea, rows_of(find_sheet(wb, "tarea")), "ID_Tarea",
+        lambda i, r: m.Tarea(
+            id=i, titulo=clean_text(r.get("Titulo")),
+            persona_id=tarea_persona(r),
+            fecha_inicio=to_date(r.get("Fecha_Inicio")) or date.today(),
+            fecha_fin=to_date(r.get("Fecha_Fin")),
+            horas_est=to_float(r.get("Horas_Est")),
+            demanda=clean_text(r.get("Demanda")) or "Media",
+            hecha=to_bool(r.get("Hecha")), orden=to_int(r.get("Orden")),
+            notas=clean_text(r.get("Notas"))),
+        "Titulo")
 
     add(m.ChecklistItem, rows_of(find_sheet(wb, "checklist")), "ID_ItemCK",
         lambda i, r: m.ChecklistItem(

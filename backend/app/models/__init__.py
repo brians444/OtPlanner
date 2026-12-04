@@ -147,6 +147,20 @@ class Ausencia(Base):
     notas: Mapped[str] = mapped_column(Text, default="")
 
 
+class Tarea(Base):
+    __tablename__ = "tareas"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True)  # TAR-001
+    titulo: Mapped[str] = mapped_column(String(300))
+    persona_id: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    fecha_inicio: Mapped[date] = mapped_column(Date)
+    fecha_fin: Mapped[date | None] = mapped_column(Date, nullable=True)
+    horas_est: Mapped[float | None] = mapped_column(Float, nullable=True)
+    demanda: Mapped[str] = mapped_column(String(20), default="Media")
+    hecha: Mapped[bool] = mapped_column(Boolean, default=False)
+    notas: Mapped[str] = mapped_column(Text, default="")
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class HistorialCambio(Base):
     __tablename__ = "historial_cambios"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # CH-0001

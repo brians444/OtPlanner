@@ -67,6 +67,9 @@ def delete_persona(pid: str, db: Session = Depends(get_db),
     db.flush()
     from sqlalchemy import delete as sa_delete
     db.execute(sa_delete(m.Ausencia).where(m.Ausencia.persona_id == pid))
+    from sqlalchemy import update as sa_update
+    db.execute(sa_update(m.Tarea).where(m.Tarea.persona_id == pid)
+               .values(persona_id=None))
     db.commit()
     notify()
 

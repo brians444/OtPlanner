@@ -28,6 +28,8 @@ CHK_COLS = ["ID_ItemCK", "ID_Proyecto", "Texto", "Hecha", "Orden", "Horas_Est", 
 PER_COLS = ["ID_Persona", "Nombre", "Puesto", "Area", "Legajo", "Base",
             "Francos_Disponibles", "Francos_Generados", "Notas"]
 AUS_COLS = ["ID_Ausencia", "ID_Persona", "Tipo", "Desde", "Hasta", "Notas"]
+TAR_COLS = ["ID_Tarea", "ID_Persona", "Titulo", "Fecha_Inicio", "Fecha_Fin",
+            "Horas_Est", "Demanda", "Hecha", "Notas", "Orden"]
 
 DATE_FMT = "dd/mm/yyyy"
 DT_FMT = "dd/mm/yyyy hh:mm"
@@ -118,6 +120,14 @@ def export_workbook(db: Session) -> openpyxl.Workbook:
     aus = list(db.execute(select(m.Ausencia).order_by(m.Ausencia.id)).scalars())
     _sheet(wb, "Ausencias", AUS_COLS, [
         [a.id, a.persona_id, a.tipo, a.desde, a.hasta, a.notas] for a in aus],
+        date_cols=(4, 5))
+
+    tar = list(db.execute(select(m.Tarea).order_by(
+        m.Tarea.persona_id, m.Tarea.fecha_inicio, m.Tarea.orden, m.Tarea.id)).scalars())
+    _sheet(wb, "Tareas", TAR_COLS, [
+        [t.id, t.persona_id or "", t.titulo, t.fecha_inicio, t.fecha_fin or "",
+         t.horas_est if t.horas_est is not None else "", t.demanda,
+         "Si" if t.hecha else "No", t.notas, t.orden] for t in tar],
         date_cols=(4, 5))
 
     chk = list(db.execute(select(m.ChecklistItem).order_by(

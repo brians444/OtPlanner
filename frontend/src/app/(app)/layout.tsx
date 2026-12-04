@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { getAccess } from "@/lib/api";
@@ -10,10 +10,11 @@ import { AppShell } from "@/components/app-shell";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const hasToken = typeof window !== "undefined" && !!getAccess();
+  const [hasToken, setHasToken] = useState<boolean | null>(null);
 
+  useEffect(() => { setHasToken(!!getAccess()); }, []);
   useEffect(() => {
-    if (!hasToken) router.replace("/login");
+    if (hasToken === false) router.replace("/login");
   }, [hasToken, router]);
 
   if (!hasToken) return null;

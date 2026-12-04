@@ -32,6 +32,8 @@ def snapshot(db: Session = Depends(get_db),
         listas=all_of(m.ListaValor, m.ListaValor.catalog, m.ListaValor.position),
         personal=all_of(m.Persona, m.Persona.nombre),
         ausencias=all_of(m.Ausencia, m.Ausencia.id),
+        tareas=all_of(m.Tarea, m.Tarea.persona_id, m.Tarea.fecha_inicio,
+                    m.Tarea.orden, m.Tarea.id),
         historial=all_of(m.HistorialCambio, m.HistorialCambio.fecha_hora.desc(),
                          m.HistorialCambio.id.desc()),
     )

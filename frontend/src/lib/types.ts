@@ -122,6 +122,19 @@ export interface Ausencia {
   notas: string;
 }
 
+export interface Tarea {
+  id: string;
+  titulo: string;
+  persona_id: string | null;
+  fecha_inicio: string;
+  fecha_fin: string | null;
+  horas_est: number | null;
+  demanda: string;
+  hecha: boolean;
+  notas: string;
+  orden: number;
+}
+
 export interface HistorialCambio {
   id: string;
   proyecto_id: string;
@@ -143,6 +156,7 @@ export interface Snapshot {
   listas: ListaValor[];
   personal: Persona[];
   ausencias: Ausencia[];
+  tareas: Tarea[];
   historial: HistorialCambio[];
 }
 

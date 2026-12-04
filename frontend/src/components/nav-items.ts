@@ -1,6 +1,6 @@
 import {
-  GanttChart, History, KanbanSquare, LayoutDashboard, List, Settings,
-  Shield, Tags, Users,
+  CalendarDays, GanttChart, History, KanbanSquare, LayoutDashboard, List,
+  Settings, Shield, Tags, Users,
 } from "lucide-react";
 
 export interface NavItem {
@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/etiquetas", label: "Etiquetas", Icon: Tags },
   { href: "/listas", label: "Listas", Icon: List },
   { href: "/personal", label: "Personal", Icon: Users },
+  { href: "/plan-mensual", label: "Plan mensual", Icon: CalendarDays },
   { href: "/historial", label: "Historial", Icon: History },
 ];
 

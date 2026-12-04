@@ -1,7 +1,7 @@
 import { api } from "./api";
 import type {
   Actividad, Ausencia, ChecklistItem, Comentario, Etiqueta, Hito,
-  HistorialCambio, ListaValor, Persona, Proyecto, Snapshot, Subtarea, User,
+  HistorialCambio, ListaValor, Persona, Proyecto, Snapshot, Subtarea, Tarea, User,
 } from "./types";
 
 export const snapshotService = {
@@ -115,6 +115,17 @@ export const ausenciaService = {
   create: async (payload: Partial<Ausencia>): Promise<Ausencia> =>
     (await api.post("/ausencias", payload)).data,
   remove: async (id: string) => (await api.delete(`/ausencias/${id}`)).data,
+};
+
+export const tareaService = {
+  create: async (payload: Partial<Tarea>): Promise<Tarea> =>
+    (await api.post("/tareas", payload)).data,
+  update: async (id: string, payload: Record<string, unknown>): Promise<Tarea> =>
+    (await api.put(`/tareas/${id}`, payload)).data,
+  move: async (id: string, delta_days: number, persona_id?: string | null,
+               reassign = false): Promise<Tarea> =>
+    (await api.post(`/tareas/${id}/move`, { delta_days, persona_id, reassign })).data,
+  remove: async (id: string) => (await api.delete(`/tareas/${id}`)).data,
 };
 
 export const historialService = {

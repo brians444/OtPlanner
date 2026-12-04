@@ -31,7 +31,8 @@ def test_snapshot_shape(client, auth, proyecto):
     assert r.status_code == 200
     data = r.json()
     for key in ("proyectos", "actividades", "comentarios", "subtareas", "checklist",
-                "hitos", "etiquetas", "listas", "personal", "ausencias", "historial"):
+                "hitos", "etiquetas", "listas", "personal", "ausencias", "tareas",
+                "historial"):
         assert key in data
     assert len(data["proyectos"]) == 1
 

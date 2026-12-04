@@ -8,7 +8,8 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from .api import (actividades, auth, checklist, comentarios, etiquetas, excel,
-                  historial, hitos, listas, personal, proyectos, snapshot)
+                  historial, hitos, listas, personal, proyectos, snapshot,
+                  tareas)
 from .core.config import settings, warn_if_placeholder_secrets
 from .core.database import SessionLocal
 from .core.rate_limit import limiter
@@ -57,6 +58,7 @@ app.include_router(etiquetas.router, prefix=f"{API}/etiquetas", tags=["etiquetas
 app.include_router(listas.router, prefix=f"{API}/listas", tags=["listas"])
 app.include_router(personal.router, prefix=f"{API}/personal", tags=["personal"])
 app.include_router(personal.aus_router, prefix=f"{API}/ausencias", tags=["ausencias"])
+app.include_router(tareas.router, prefix=f"{API}/tareas", tags=["tareas"])
 app.include_router(historial.router, prefix=f"{API}/historial", tags=["historial"])
 app.include_router(excel.router, prefix=f"{API}/excel", tags=["excel"])
 
