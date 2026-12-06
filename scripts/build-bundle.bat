@@ -83,7 +83,7 @@ call :download "%GET_PIP_URL%" "%DOWNLOADS%\get-pip.py" || goto :fail
 REM Solo dependencias de ejecucion: pytest/httpx son de tests
 findstr /v /i /r /c:"^pytest" /c:"^httpx" "%ROOT%\backend\requirements.txt" > "%BUILD_DIR%\requirements-runtime.txt"
 "%PY%" -m pip install -r "%BUILD_DIR%\requirements-runtime.txt" --only-binary=:all: --no-warn-script-location -q || goto :fail
-"%PY%" -c "import fastapi, uvicorn, sqlalchemy, bcrypt, jose, openpyxl, slowapi, yaml; print('  dependencias OK')" || goto :fail
+"%PY%" -c "import fastapi, uvicorn, sqlalchemy, bcrypt, jwt, openpyxl, slowapi, yaml; print('  dependencias OK')" || goto :fail
 
 REM ============================================================
 REM  3. Node.js portable (con verificacion SHA256 oficial)

@@ -26,10 +26,10 @@ con base de datos real, autenticación, tiempo real y API REST.
 | alembic | 1.14.0 | Reservado para migraciones de esquema (hoy `create_all` + seed idempotente) |
 | pydantic | 2.10.4 | Schemas de request/response, validación (`Field`, `model_dump(exclude_unset)`) |
 | pydantic-settings | 2.7.0 | Settings tipados por sección sobre `config.yaml` |
-| python-jose[cryptography] | 3.3.0 | JWT access/refresh con claim `type` diferenciado |
-| bcrypt | 4.2.1 | Hash de contraseñas |
+| PyJWT | 2.15.1 | JWT access/refresh con claim `type` diferenciado |
+| bcrypt | 5.1.0 | Hash de contraseñas |
 | slowapi | 0.1.9 | Rate limiting (login `10/minute`) |
-| python-multipart | 0.0.20 | Login form-urlencoded + upload de Excel |
+| python-multipart | 0.0.34 | Login form-urlencoded + upload de Excel |
 | pyyaml | 6.0.2 | Lectura de `config.yaml` |
 | openpyxl | 3.1.5 | Import/export `.xlsx` con el layout de hojas original |
 | httpx | 0.28.1 | `TestClient` de FastAPI en los tests |
@@ -64,7 +64,7 @@ preferencias de UI; el estado efímero (drag, filtros abiertos, modales) vive en
 │  Next.js 16 (App Router)   │  HTTP  │  FastAPI (uvicorn)              │
 │  React 19 + Tailwind 3     │◄──────►│  /api/*  REST + /ws  WebSocket  │
 │  shadcn/ui + Radix         │  JWT   │  SQLAlchemy 2.0 + Pydantic v2   │
-│  TanStack Query (snapshot) │        │  slowapi · bcrypt · jose        │
+│  TanStack Query (snapshot) │        │  slowapi · bcrypt · PyJWT       │
 └────────────────────────────┘        └───────────────┬─────────────────┘
         ▲  runtime-config.js                          │
         │  (API_URL editable sin rebuild)             ▼

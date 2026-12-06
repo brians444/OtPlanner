@@ -72,3 +72,15 @@ def test_comentario_solo_autor_o_admin_modifica(client, auth, proyecto):
 
     # Y un admin también
     assert client.delete(f"/api/comentarios/{c['id']}", headers=auth).status_code == 204
+
+
+def test_password_mayor_a_72_bytes_se_rechaza(client, auth):
+    # bcrypt >= 5 lanza ValueError con más de 72 bytes: debe ser un 422, no un 500.
+    r = client.post("/api/users", headers=auth, json={
+        "username": "largo", "password": "ñ" * 40, "display_name": "Largo"})
+    assert r.status_code == 422, r.text
+    r = client.post("/api/users", headers=auth, json={
+        "username": "justo", "password": "a" * 72, "display_name": "Justo"})
+    assert r.status_code in (200, 201), r.text
+    r = client.post("/api/auth/login", data={"username": "justo", "password": "a" * 72})
+    assert r.status_code == 200, r.text

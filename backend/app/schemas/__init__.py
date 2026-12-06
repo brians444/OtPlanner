@@ -1,11 +1,18 @@
 from datetime import date, datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+def _check_password_bytes(v: Optional[str]) -> Optional[str]:
+    # bcrypt usa como maximo 72 bytes (tildes y enie ocupan 2 bytes en UTF-8)
+    if v is not None and len(v.encode()) > 72:
+        raise ValueError("La contrasena no puede superar 72 bytes")
+    return v
 
 
 # ---------- Auth / Users ----------
@@ -29,12 +36,16 @@ class UserCreate(BaseModel):
     display_name: str = ""
     is_admin: bool = False
 
+    _pw = field_validator("password")(_check_password_bytes)
+
 
 class UserUpdate(BaseModel):
     password: Optional[str] = Field(default=None, min_length=6)
     display_name: Optional[str] = None
     is_admin: Optional[bool] = None
     is_active: Optional[bool] = None
+
+    _pw = field_validator("password")(_check_password_bytes)
 
 
 # ---------- Proyectos ----------

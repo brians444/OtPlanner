@@ -41,7 +41,7 @@ JWT, roles, WebSocket y API REST documentada.
 
 | Capa | Tecnologías |
 |---|---|
-| Backend | Python 3.13 · FastAPI · SQLAlchemy 2.0 · Pydantic v2 · SQLite/PostgreSQL · JWT (python-jose) · bcrypt · slowapi · openpyxl |
+| Backend | Python 3.13 · FastAPI · SQLAlchemy 2.0 · Pydantic v2 · SQLite/PostgreSQL · JWT (PyJWT) · bcrypt · slowapi · openpyxl |
 | Frontend | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 3 · shadcn/ui (Radix) · TanStack Query 5 · axios · recharts · lucide-react |
 | Tiempo real | WebSocket `/ws` con invalidación de cache del cliente |
 | Config | `backend/config.yaml` (YAML tipado) · `frontend/public/runtime-config.js` (API URL sin rebuild) |

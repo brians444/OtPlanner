@@ -94,6 +94,9 @@ def cmd_set_password(a) -> int:
         if len(p1) < MIN_PASSWORD:
             print(f"  Debe tener al menos {MIN_PASSWORD} caracteres.")
             continue
+        if len(p1.encode()) > 72:
+            print("  No puede superar 72 bytes (las tildes y la ñ cuentan doble).")
+            continue
         if p1 != getpass.getpass("Repetir contraseña: "):
             print("  No coinciden, probá de nuevo.")
             continue
