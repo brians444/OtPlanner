@@ -50,7 +50,9 @@ if not exist "%BACKEND%\config.yaml" (
 )
 
 REM --- Frontend: dependencias ---
-if not exist "%FRONTEND%\node_modules" set "FORCE_INSTALL=1"
+REM Se mira el binario y no solo la carpeta: un "npm ci" interrumpido (p.ej. por
+REM build-bundle.bat con el dev server abierto) deja node_modules a medias.
+if not exist "%FRONTEND%\node_modules\.bin\next.cmd" set "FORCE_INSTALL=1"
 if "%FORCE_INSTALL%"=="1" (
     echo [frontend] Instalando dependencias npm...
     pushd "%FRONTEND%"

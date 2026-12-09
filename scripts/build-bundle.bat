@@ -117,8 +117,17 @@ REM  5. Frontend (Next.js standalone)
 REM ============================================================
 echo.
 echo [5/7] Compilando frontend (Next.js standalone)...
+REM npm ci borra node_modules: si "npm run dev" esta abierto, Windows bloquea
+REM next-swc*.node, npm ci falla con EPERM y deja node_modules a medias.
+set "DEV_RUNNING=0"
+for /f %%P in ('powershell -NoProfile -Command "@(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*%ROOT%\frontend*' }).Count"') do set "DEV_RUNNING=%%P"
+if not "%DEV_RUNNING%"=="0" (
+    echo ERROR: hay %DEV_RUNNING% proceso^(s^) de Node usando el frontend ^(npm run dev / dev.bat^).
+    echo        Cerrar la ventana "PlannerOT Web" y volver a ejecutar este script.
+    goto :fail
+)
 pushd "%ROOT%\frontend"
-call npm ci || (popd & echo ERROR: npm ci fallo & goto :fail)
+call npm ci || (popd & echo ERROR: npm ci fallo. Si es EPERM: cerrar "npm run dev", reintentar y luego "scripts\dev.bat --install". & goto :fail)
 set "NEXT_OUTPUT=standalone"
 set "NEXT_TELEMETRY_DISABLED=1"
 call npm run build || (popd & echo ERROR: npm run build fallo & goto :fail)

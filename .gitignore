@@ -28,3 +28,4 @@ nohup.out
 Thumbs.db
 # Bundle offline (scripts/build-bundle.bat)
 build/
+frontend/AGENTS.md
