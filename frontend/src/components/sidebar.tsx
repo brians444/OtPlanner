@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useNavLayout } from "@/hooks/use-nav-layout";
 import { NAV_ADMIN, NAV_ITEMS } from "./nav-items";
+import { OrgSwitcher } from "./org-switcher";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -42,6 +43,9 @@ export function Sidebar() {
           <KanbanSquare className="h-4 w-4" />
         </span>
         {!collapsed && <span className="font-bold truncate">PlannerOT</span>}
+      </div>
+      <div className={cn("border-b p-2", collapsed && "flex justify-center")}>
+        <OrgSwitcher compact={collapsed} full className="block" />
       </div>
       <nav className="flex-1 overflow-y-auto p-2 space-y-1">
         {NAV_ITEMS.map(renderItem)}

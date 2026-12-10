@@ -33,9 +33,12 @@ def fresh_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     db = TestingSession()
-    db.add(m.User(username="admin", display_name="Administrador",
-                  hashed_password=get_password_hash("admin123"),
-                  is_admin=True, is_active=True))
+    db.add(m.Organizacion(id=1, nombre="Org Test", codigo_invitacion="TESTCODE0001"))
+    db.add(m.User(id=1, username="admin", display_name="Administrador",
+                  hashed_password=get_password_hash("admin123"), is_active=True))
+    db.flush()
+    # Admin de su organización (no superadmin): con una sola org el login entra directo.
+    db.add(m.Membresia(user_id=1, organizacion_id=1, rol=m.ROL_ADMIN, estado=m.ESTADO_ACTIVO))
     db.commit()
     db.close()
     yield

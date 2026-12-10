@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <head>
+      <head suppressHydrationWarning>
         <Script src="/runtime-config.js" strategy="beforeInteractive" />
       </head>
       <body className={inter.className}>

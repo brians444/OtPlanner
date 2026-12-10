@@ -62,7 +62,7 @@ def create_act(data: ActividadCreate, db: Session = Depends(get_db),
     _rollup_touch(db, p.id)
     db.commit()
     db.refresh(a)
-    notify()
+    notify(db)
     return a
 
 
@@ -87,7 +87,7 @@ def update_act(aid: str, data: ActividadUpdate, db: Session = Depends(get_db),
     _rollup_touch(db, a.proyecto_id)
     db.commit()
     db.refresh(a)
-    notify()
+    notify(db)
     return a
 
 
@@ -107,7 +107,7 @@ def move_act(aid: str, data: MoveRequest, db: Session = Depends(get_db),
     _rollup_touch(db, a.proyecto_id)
     db.commit()
     db.refresh(a)
-    notify()
+    notify(db)
     return {"actividad": a, "cascaded": moved}
 
 
@@ -119,7 +119,7 @@ def reorder_acts(data: ReorderRequest, db: Session = Depends(get_db),
         if a:
             a.orden = pos
     db.commit()
-    notify()
+    notify(db)
     return {"ok": True}
 
 
@@ -129,7 +129,7 @@ def mark_done(aid: str, data: DoneRequest, db: Session = Depends(get_db),
     a = set_act_done(db, aid, data.done)
     db.commit()
     db.refresh(a)
-    notify()
+    notify(db)
     return a
 
 
@@ -139,7 +139,7 @@ def apply_checklist(aid: str, db: Session = Depends(get_db),
     a = apply_sub_pct(db, aid)
     db.commit()
     db.refresh(a)
-    notify()
+    notify(db)
     return a
 
 
@@ -159,4 +159,4 @@ def delete_act(aid: str, db: Session = Depends(get_db),
     db.flush()
     _rollup_touch(db, pid)
     db.commit()
-    notify()
+    notify(db)

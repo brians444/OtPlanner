@@ -183,7 +183,7 @@ export function GanttPanel(props: Props) {
         </p>
       ) : (
         <div ref={chartRef} className="overflow-x-auto rounded-lg border print-area">
-          <div style={{ width: actW + rowW }}>
+          <div className="relative" style={{ width: actW + rowW }}>
             <Header range={range} dayPx={dayPx} actW={actW} />
             {teamAus.length > 0 && (
               <Row label="Ausencias del equipo" actW={actW} rowW={rowW} gridBg={gridBg} bands={bands} height={26}>
@@ -238,8 +238,7 @@ export function GanttPanel(props: Props) {
                 subtareas={props.subtareas.filter((s) => s.actividad_id === a.id)}
                 onEdit={() => setEditAct(a)} onMoveRow={moveRow} onBarMouseDown={onBarMouseDown(a)} />
             ))}
-            <DepSvg acts={acts} range={range} dayPx={dayPx} actW={actW}
-              extraRows={(teamAus.length > 0 ? 1 : 0) + hitos.filter((h) => toDate(h.fecha)).length} />
+            <DepSvg acts={acts} />
           </div>
         </div>
       )}

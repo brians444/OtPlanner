@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { KanbanSquare, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,10 @@ export default function LoginPage() {
               {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Ingresando…</> : "Ingresar"}
             </Button>
           </form>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            ¿No tenés cuenta?{" "}
+            <Link href="/registro" className="font-medium text-primary hover:underline">Registrate</Link>
+          </p>
         </CardContent>
       </Card>
     </div>

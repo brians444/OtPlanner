@@ -26,3 +26,8 @@ nohup.out
 *.lnk
 .DS_Store
 Thumbs.db
+# Bundle offline (scripts/build-bundle.bat)
+build/
+frontend/AGENTS.md
+# Copias de seguridad de la base (migración multi-organización)
+*.db.pre-multiorg-*.bak

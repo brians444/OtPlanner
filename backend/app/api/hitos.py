@@ -20,7 +20,7 @@ def create_hito(data: HitoCreate, db: Session = Depends(get_db),
     db.add(h)
     db.commit()
     db.refresh(h)
-    notify()
+    notify(db)
     return h
 
 
@@ -34,7 +34,7 @@ def update_hito(hid: str, data: HitoUpdate, db: Session = Depends(get_db),
         setattr(h, f, v)
     db.commit()
     db.refresh(h)
-    notify()
+    notify(db)
     return h
 
 
@@ -46,4 +46,4 @@ def delete_hito(hid: str, db: Session = Depends(get_db),
         raise HTTPException(404, "Hito no encontrado")
     db.delete(h)
     db.commit()
-    notify()
+    notify(db)

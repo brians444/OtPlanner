@@ -45,5 +45,6 @@ export function useSnapshot() {
 
 export const EMPTY_SNAPSHOT: Snapshot = {
   proyectos: [], actividades: [], comentarios: [], subtareas: [], checklist: [],
-  hitos: [], etiquetas: [], listas: [], personal: [], ausencias: [], historial: [],
+  hitos: [], etiquetas: [], listas: [], personal: [], ausencias: [], tareas: [],
+  historial: [],
 };

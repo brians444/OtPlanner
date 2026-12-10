@@ -5,6 +5,7 @@ import pytest
 
 from app.core.config import BASE_DIR
 from app.utils.excel_import import import_workbook
+from app.core.tenancy import set_org
 from conftest import TestingSession
 
 BD = (BASE_DIR / "../base_docs/demo.xlsx").resolve()
@@ -14,6 +15,7 @@ BD = (BASE_DIR / "../base_docs/demo.xlsx").resolve()
 def test_import_demo_xlsx():
     wb = openpyxl.load_workbook(BD, data_only=True)
     db = TestingSession()
+    set_org(db, 1)
     try:
         counts = import_workbook(db, wb, replace=True)
         db.commit()

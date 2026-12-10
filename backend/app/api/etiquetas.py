@@ -31,7 +31,7 @@ def create_tag(data: EtiquetaCreate, db: Session = Depends(get_db),
     db.add(t)
     db.commit()
     db.refresh(t)
-    notify()
+    notify(db)
     return t
 
 
@@ -58,7 +58,7 @@ def update_tag(tid: str, data: EtiquetaUpdate, db: Session = Depends(get_db),
         t.activa = payload["activa"]
     db.commit()
     db.refresh(t)
-    notify()
+    notify(db)
     return t
 
 
@@ -71,4 +71,4 @@ def delete_tag(tid: str, db: Session = Depends(get_db),
     remove_tag_refs(db, norm(t.etiqueta))
     db.delete(t)
     db.commit()
-    notify()
+    notify(db)

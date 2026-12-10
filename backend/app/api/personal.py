@@ -32,7 +32,7 @@ def create_persona(data: PersonaCreate, db: Session = Depends(get_db),
     db.add(p)
     db.commit()
     db.refresh(p)
-    notify()
+    notify(db)
     return p
 
 
@@ -53,7 +53,7 @@ def update_persona(pid: str, data: PersonaUpdate, db: Session = Depends(get_db),
         setattr(p, f, v if v is not None else "")
     db.commit()
     db.refresh(p)
-    notify()
+    notify(db)
     return p
 
 
@@ -67,8 +67,11 @@ def delete_persona(pid: str, db: Session = Depends(get_db),
     db.flush()
     from sqlalchemy import delete as sa_delete
     db.execute(sa_delete(m.Ausencia).where(m.Ausencia.persona_id == pid))
+    from sqlalchemy import update as sa_update
+    db.execute(sa_update(m.Tarea).where(m.Tarea.persona_id == pid)
+               .values(persona_id=None))
     db.commit()
-    notify()
+    notify(db)
 
 
 # ---------- Ausencias ----------
@@ -88,7 +91,7 @@ def create_ausencia(data: AusenciaCreate, db: Session = Depends(get_db),
     db.add(a)
     db.commit()
     db.refresh(a)
-    notify()
+    notify(db)
     return a
 
 
@@ -100,4 +103,4 @@ def delete_ausencia(aid: str, db: Session = Depends(get_db),
         raise HTTPException(404, "Ausencia no encontrada")
     db.delete(a)
     db.commit()
-    notify()
+    notify(db)

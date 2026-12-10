@@ -13,6 +13,18 @@ from ..schemas import (ComentarioCreate, ComentarioResponse, ComentarioUpdate)
 router = APIRouter()
 
 
+def _author_name(u: m.User) -> str:
+    return u.display_name or u.username
+
+
+def _check_owner(c: m.Comentario, u: m.User) -> None:
+    """Solo el autor del comentario o un admin pueden editarlo o borrarlo."""
+    if u.is_admin:
+        return
+    if norm(c.autor) not in {norm(u.display_name), norm(u.username)} - {""}:
+        raise HTTPException(403, "Solo el autor o un administrador puede modificar este comentario")
+
+
 @router.post("", response_model=ComentarioResponse, status_code=201)
 def create_com(data: ComentarioCreate, db: Session = Depends(get_db),
                u: m.User = Depends(get_current_active_user)):
@@ -29,12 +41,12 @@ def create_com(data: ComentarioCreate, db: Session = Depends(get_db),
         raise HTTPException(422, "Falta actividad_id o proyecto_id")
     c = m.Comentario(id=next_id(db, m.Comentario, "COM-", 3),
                      actividad_id=aid, proyecto_id=pid,
-                     autor=norm(data.autor) or (u.display_name or u.username),
+                     autor=_author_name(u),  # nunca se confía en el autor que manda el cliente
                      fecha_hora=datetime.now(), comentario=data.comentario)
     db.add(c)
     db.commit()
     db.refresh(c)
-    notify()
+    notify(db)
     return c
 
 
@@ -44,11 +56,12 @@ def update_com(cid: str, data: ComentarioUpdate, db: Session = Depends(get_db),
     c = db.get(m.Comentario, cid)
     if not c:
         raise HTTPException(404, "Comentario no encontrado")
+    _check_owner(c, u)
     c.comentario = data.comentario
     c.fecha_hora = datetime.now()
     db.commit()
     db.refresh(c)
-    notify()
+    notify(db)
     return c
 
 
@@ -58,6 +71,7 @@ def delete_com(cid: str, db: Session = Depends(get_db),
     c = db.get(m.Comentario, cid)
     if not c:
         raise HTTPException(404, "Comentario no encontrado")
+    _check_owner(c, u)
     db.delete(c)
     db.commit()
-    notify()
+    notify(db)

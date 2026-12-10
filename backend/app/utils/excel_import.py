@@ -3,7 +3,7 @@ import re
 from datetime import date, datetime, timedelta
 
 import openpyxl
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .. import models as m
@@ -11,7 +11,7 @@ from ..crud.helpers import key_of, norm
 
 SHEETS = ["Proyectos", "Actividades", "Etiquetas", "Listas", "Comentarios_Act",
           "Historial_Cambios", "Subtareas", "Hitos", "Personal", "Ausencias",
-          "Checklist_Proyecto"]
+          "Tareas", "Checklist_Proyecto"]
 
 
 def find_sheet(wb, prefix: str):
@@ -92,17 +92,75 @@ def clean_text(v) -> str:
     return norm(v).replace("_x000d_", "").replace("_x000D_", "")
 
 
+_ID_RE = re.compile(r"^(.*?)(\d+)$")
+
+
+class IdMap:
+    """Los IDs son globales (únicos entre organizaciones). Un ID del Excel que ya existe
+    en la base (de otra organización, o de esta si no se reemplaza) se renumera con el
+    mismo prefijo, y las referencias a él se traducen con ``self(raw)``."""
+
+    def __init__(self, db: Session, model, raws: list[str]):
+        used = {norm(v) for (v,) in db.execute(
+            select(model.id).execution_options(all_orgs=True))}
+        top: dict[str, int] = {}
+        for v in used | set(raws):
+            mt = _ID_RE.match(v)
+            if mt:
+                top[mt.group(1)] = max(top.get(mt.group(1), 0), int(mt.group(2)))
+        self.map: dict[str, str] = {}
+        for raw in raws:
+            if not raw or raw in self.map:
+                continue
+            if raw not in used:
+                self.map[raw] = raw
+            else:
+                mt = _ID_RE.match(raw)
+                prefix, width = (mt.group(1), len(mt.group(2))) if mt else (f"{raw}-", 3)
+                n = top.get(prefix, 0) + 1
+                while f"{prefix}{n:0{width}d}" in used:
+                    n += 1
+                top[prefix] = n
+                self.map[raw] = f"{prefix}{n:0{width}d}"
+            used.add(self.map[raw])
+
+    def __call__(self, raw) -> str:
+        v = norm(raw)
+        return self.map.get(v, v)
+
+    @property
+    def renumerados(self) -> int:
+        return sum(1 for k, v in self.map.items() if k != v)
+
+
 def import_workbook(db: Session, wb, replace: bool = True) -> dict:
-    """Carga las hojas gestionadas por la app. replace=True borra los datos previos."""
+    """Carga las hojas gestionadas por la app en la organización activa de ``db``.
+    replace=True borra antes los datos de esa organización (las demás no se tocan)."""
     counts = {}
     if replace:
         for model in (m.Comentario, m.Subtarea, m.ChecklistItem, m.Hito,
-                      m.Actividad, m.Ausencia, m.Persona, m.Etiqueta,
+                      m.Actividad, m.Ausencia, m.Tarea, m.Persona, m.Etiqueta,
                       m.ListaValor, m.HistorialCambio, m.Proyecto):
             db.execute(delete(model))
         db.flush()
 
-    def add(model, rows, pk, builder, required):
+    sh = {k: rows_of(find_sheet(wb, k)) for k in (
+        "proyecto", "actividad", "etiqueta", "lista", "comentarios_act", "historial",
+        "subtarea", "hito", "personal", "ausencia", "tarea", "checklist")}
+
+    def ids(rows, col):
+        return [norm(r.get(col)) for r in rows if norm(r.get(col))]
+
+    # Entidades referenciadas desde otras hojas: se mapean antes de insertar nada.
+    P = IdMap(db, m.Proyecto, ids(sh["proyecto"], "ID_Proyecto"))
+    A = IdMap(db, m.Actividad, ids(sh["actividad"], "ID_Actividad"))
+    PE = IdMap(db, m.Persona, ids(sh["personal"], "ID_Persona"))
+    renum = 0
+
+    def add(model, rows, pk, builder, required, idmap=None):
+        nonlocal renum
+        idmap = idmap or IdMap(db, model, ids(rows, pk))
+        renum += idmap.renumerados
         n = 0
         seen = set()
         for r in rows:
@@ -110,12 +168,12 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
             if not ident or ident in seen or not norm(r.get(required)):
                 continue
             seen.add(ident)
-            db.add(builder(ident, r))
+            db.add(builder(idmap(ident), r))
             n += 1
         db.flush()
         counts[model.__tablename__] = n
 
-    add(m.Proyecto, rows_of(find_sheet(wb, "proyecto")), "ID_Proyecto",
+    add(m.Proyecto, sh["proyecto"], "ID_Proyecto",
         lambda i, r: m.Proyecto(
             id=i, proyecto=clean_text(r.get("Proyecto")),
             descripcion=clean_text(r.get("Descripcion")),
@@ -137,28 +195,30 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
             ultima_actualizacion=to_dt(r.get("Ultima_Actualizacion")),
             enlaces=clean_text(r.get("Enlaces")),
             modo_tareas=clean_text(r.get("Modo_Tareas")) or "Gantt"),
-        "Proyecto")
+        "Proyecto", idmap=P)
 
-    acts = rows_of(find_sheet(wb, "actividad"))
+    renum += A.renumerados
     n = 0
-    for k, r in enumerate(acts):
+    seen_act = set()
+    for k, r in enumerate(sh["actividad"]):
         i = norm(r.get("ID_Actividad"))
-        if not i or not norm(r.get("Actividad")):
+        if not i or i in seen_act or not norm(r.get("Actividad")):
             continue
+        seen_act.add(i)
         db.add(m.Actividad(
-            id=i, proyecto_id=norm(r.get("ID_Proyecto")),
+            id=A(i), proyecto_id=P(r.get("ID_Proyecto")),
             actividad=clean_text(r.get("Actividad")),
             fecha_inicio=to_date(r.get("Fecha_Inicio")), fecha_fin=to_date(r.get("Fecha_Fin")),
             avance=max(0, min(100, to_int(r.get("Avance_%")))),
             etiqueta=clean_text(r.get("Etiqueta")),
             estado=clean_text(r.get("Estado")) or "Pendiente",
-            depende_de=norm(r.get("Depende_De")),
+            depende_de=A(r.get("Depende_De")),
             peso=to_float(r.get("Peso")) or 1.0, orden=k))
         n += 1
     db.flush()
     counts["actividades"] = n
 
-    add(m.Etiqueta, rows_of(find_sheet(wb, "etiqueta")), "ID_Etiqueta",
+    add(m.Etiqueta, sh["etiqueta"], "ID_Etiqueta",
         lambda i, r: m.Etiqueta(
             id=i, etiqueta=clean_text(r.get("Etiqueta")),
             categoria=clean_text(r.get("Categoria")) or "Otro",
@@ -166,7 +226,7 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
             activa=key_of(r.get("Activa")) != "no"),
         "Etiqueta")
 
-    lis = rows_of(find_sheet(wb, "lista"))
+    lis = sh["lista"]
     catalogs = ["Estado", "Prioridad", "Area", "Sprint", "Fase", "Responsable",
                 "Responsable_Tecnico", "Project_Leader", "Yacimiento", "Instalacion"]
     n = 0
@@ -183,17 +243,17 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
     db.flush()
     counts["lista_valores"] = n
 
-    add(m.Comentario, rows_of(find_sheet(wb, "comentarios_act")), "ID_Comentario",
+    add(m.Comentario, sh["comentarios_act"], "ID_Comentario",
         lambda i, r: m.Comentario(
-            id=i, actividad_id=norm(r.get("ID_Actividad")),
-            proyecto_id=norm(r.get("ID_Proyecto")), autor=clean_text(r.get("Autor")),
+            id=i, actividad_id=A(r.get("ID_Actividad")),
+            proyecto_id=P(r.get("ID_Proyecto")), autor=clean_text(r.get("Autor")),
             fecha_hora=to_dt(r.get("Fecha_Hora")) or datetime.now(),
             comentario=clean_text(r.get("Comentario"))),
         "Comentario")
 
-    add(m.HistorialCambio, rows_of(find_sheet(wb, "historial")), "ID_Cambio",
+    add(m.HistorialCambio, sh["historial"], "ID_Cambio",
         lambda i, r: m.HistorialCambio(
-            id=i, proyecto_id=norm(r.get("ID_Proyecto")),
+            id=i, proyecto_id=P(r.get("ID_Proyecto")),
             campo=clean_text(r.get("Campo_Modificado")),
             valor_anterior=clean_text(r.get("Valor_Anterior")),
             valor_nuevo=clean_text(r.get("Valor_Nuevo")),
@@ -201,22 +261,22 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
             fecha_hora=to_dt(r.get("Fecha_Hora")) or datetime.now()),
         "Campo_Modificado")
 
-    add(m.Subtarea, rows_of(find_sheet(wb, "subtarea")), "ID_Subtarea",
+    add(m.Subtarea, sh["subtarea"], "ID_Subtarea",
         lambda i, r: m.Subtarea(
-            id=i, actividad_id=norm(r.get("ID_Actividad")),
-            proyecto_id=norm(r.get("ID_Proyecto")), texto=clean_text(r.get("Texto")),
+            id=i, actividad_id=A(r.get("ID_Actividad")),
+            proyecto_id=P(r.get("ID_Proyecto")), texto=clean_text(r.get("Texto")),
             hecha=to_bool(r.get("Hecha")), orden=to_int(r.get("Orden")),
             horas_est=to_float(r.get("Horas_Est")),
             demanda=clean_text(r.get("Demanda")) or "Media"),
         "Texto")
 
-    add(m.Hito, rows_of(find_sheet(wb, "hito")), "ID_Hito",
+    add(m.Hito, sh["hito"], "ID_Hito",
         lambda i, r: m.Hito(
-            id=i, proyecto_id=norm(r.get("ID_Proyecto")), hito=clean_text(r.get("Hito")),
+            id=i, proyecto_id=P(r.get("ID_Proyecto")), hito=clean_text(r.get("Hito")),
             fecha=to_date(r.get("Fecha")), estado=clean_text(r.get("Estado")) or "Pendiente"),
         "Hito")
 
-    add(m.Persona, rows_of(find_sheet(wb, "personal")), "ID_Persona",
+    add(m.Persona, sh["personal"], "ID_Persona",
         lambda i, r: m.Persona(
             id=i, nombre=clean_text(r.get("Nombre")), puesto=clean_text(r.get("Puesto")),
             area=clean_text(r.get("Area")), legajo=clean_text(r.get("Legajo")),
@@ -224,22 +284,40 @@ def import_workbook(db: Session, wb, replace: bool = True) -> dict:
             francos_disponibles=to_int(r.get("Francos_Disponibles")),
             francos_generados=to_int(r.get("Francos_Generados")),
             notas=clean_text(r.get("Notas"))),
-        "Nombre")
+        "Nombre", idmap=PE)
 
-    add(m.Ausencia, rows_of(find_sheet(wb, "ausencia")), "ID_Ausencia",
+    add(m.Ausencia, sh["ausencia"], "ID_Ausencia",
         lambda i, r: m.Ausencia(
-            id=i, persona_id=norm(r.get("ID_Persona")),
+            id=i, persona_id=PE(r.get("ID_Persona")),
             tipo=clean_text(r.get("Tipo")) or "Vacaciones",
             desde=to_date(r.get("Desde")) or date.today(),
             hasta=to_date(r.get("Hasta")) or date.today(),
             notas=clean_text(r.get("Notas"))),
         "ID_Persona")
 
-    add(m.ChecklistItem, rows_of(find_sheet(wb, "checklist")), "ID_ItemCK",
+    def tarea_persona(r):
+        pid = PE(r.get("ID_Persona"))
+        return pid if pid and db.get(m.Persona, pid) else None
+
+    add(m.Tarea, sh["tarea"], "ID_Tarea",
+        lambda i, r: m.Tarea(
+            id=i, titulo=clean_text(r.get("Titulo")),
+            persona_id=tarea_persona(r),
+            fecha_inicio=to_date(r.get("Fecha_Inicio")) or date.today(),
+            fecha_fin=to_date(r.get("Fecha_Fin")),
+            horas_est=to_float(r.get("Horas_Est")),
+            demanda=clean_text(r.get("Demanda")) or "Media",
+            hecha=to_bool(r.get("Hecha")), orden=to_int(r.get("Orden")),
+            notas=clean_text(r.get("Notas"))),
+        "Titulo")
+
+    add(m.ChecklistItem, sh["checklist"], "ID_ItemCK",
         lambda i, r: m.ChecklistItem(
-            id=i, proyecto_id=norm(r.get("ID_Proyecto")), texto=clean_text(r.get("Texto")),
+            id=i, proyecto_id=P(r.get("ID_Proyecto")), texto=clean_text(r.get("Texto")),
             hecha=to_bool(r.get("Hecha")), orden=to_int(r.get("Orden")),
             horas_est=to_float(r.get("Horas_Est")),
             demanda=clean_text(r.get("Demanda")) or "Media"),
         "Texto")
+    if renum:
+        counts["ids_renumerados"] = renum
     return counts

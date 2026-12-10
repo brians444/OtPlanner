@@ -30,8 +30,7 @@ export function CommentsPanel({ comentarios, proyectoId, actividadId = "", empty
 
   const create = useMutation({
     mutationFn: () => comentarioService.create({
-      proyecto_id: proyectoId, actividad_id: actividadId,
-      autor: user?.display_name || user?.username || "", comentario: text.trim(),
+      proyecto_id: proyectoId, actividad_id: actividadId, comentario: text.trim(),
     }),
     onSuccess: () => { setText(""); invalidate(); },
     onError: (e) => setError(apiError(e)),
@@ -47,7 +46,14 @@ export function CommentsPanel({ comentarios, proyectoId, actividadId = "", empty
   const remove = useMutation({
     mutationFn: (id: string) => comentarioService.remove(id),
     onSuccess: invalidate,
+    onError: (e) => setError(apiError(e)),
   });
+
+  // Espejo de la regla del backend: solo el autor o un admin editan/borran.
+  const norm = (s?: string | null) => (s || "").trim();
+  const canModify = (c: Comentario) =>
+    !!user && (user.is_admin ||
+      [norm(user.display_name), norm(user.username)].filter(Boolean).includes(norm(c.autor)));
 
   const sorted = [...comentarios].sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora));
 
@@ -69,14 +75,18 @@ export function CommentsPanel({ comentarios, proyectoId, actividadId = "", empty
               <b className="text-foreground">{c.autor || "—"}</b>
               <span>{fmtDateTime(c.fecha_hora)}</span>
               <span className="flex-1" />
-              <button type="button" aria-label="Editar" className="hover:text-foreground"
-                onClick={() => { setEditing(c.id); setEditText(c.comentario); }}>
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button type="button" aria-label="Eliminar" className="hover:text-destructive"
-                onClick={() => remove.mutate(c.id)}>
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              {canModify(c) && (
+                <>
+                  <button type="button" aria-label="Editar" className="hover:text-foreground"
+                    onClick={() => { setEditing(c.id); setEditText(c.comentario); }}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button type="button" aria-label="Eliminar" className="hover:text-destructive"
+                    onClick={() => remove.mutate(c.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
             </div>
             {editing === c.id ? (
               <div className="mt-2 space-y-2">

@@ -1,18 +1,27 @@
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 
 from .config import settings
 
 
+# bcrypt solo usa los primeros 72 bytes; desde bcrypt 5 hashpw/checkpw lanzan ValueError
+# si se pasan más (antes truncaban en silencio). Los schemas rechazan contraseñas más largas.
+BCRYPT_MAX_BYTES = 72
+
+
 def get_password_hash(p: str) -> str:
-    return bcrypt.hashpw(p.encode(), bcrypt.gensalt()).decode()
+    raw = p.encode()
+    if len(raw) > BCRYPT_MAX_BYTES:
+        raise ValueError(f"La contraseña no puede superar {BCRYPT_MAX_BYTES} bytes")
+    return bcrypt.hashpw(raw, bcrypt.gensalt()).decode()
 
 
 def verify_password(p: str, hashed: str) -> bool:
     try:
-        return bcrypt.checkpw(p.encode(), hashed.encode())
+        # Truncar reproduce lo que hacía bcrypt < 5 al crear hashes viejos.
+        return bcrypt.checkpw(p.encode()[:BCRYPT_MAX_BYTES], hashed.encode())
     except ValueError:
         return False
 
@@ -38,7 +47,7 @@ def decode_token(token: str, expected_type: str = "access") -> dict | None:
     try:
         payload = jwt.decode(token, settings.security.jwt.secret_key,
                              algorithms=[settings.security.jwt.algorithm])
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
     if payload.get("type") != expected_type:
         return None

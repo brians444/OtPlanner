@@ -29,3 +29,10 @@ seed:
 
 rate_limit:
   login: "10/minute"
+  registro: "5/minute"
+
+organizaciones:
+  # true: cualquiera puede crear su organizacion desde /registro.
+  # false: solo el superadmin crea organizaciones; el resto se suma con un codigo de invitacion.
+  registro_abierto: true
+  nombre_inicial: "Organización principal"
