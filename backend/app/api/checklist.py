@@ -44,7 +44,7 @@ def create_item(data: ChecklistCreate, db: Session = Depends(get_db),
     _rollup(db, it.proyecto_id)
     db.commit()
     db.refresh(it)
-    notify()
+    notify(db)
     return it
 
 
@@ -64,7 +64,7 @@ def update_item(iid: str, data: ItemUpdate, db: Session = Depends(get_db),
     _rollup(db, it.proyecto_id)
     db.commit()
     db.refresh(it)
-    notify()
+    notify(db)
     return it
 
 
@@ -76,7 +76,7 @@ def reorder_items(data: ReorderRequest, db: Session = Depends(get_db),
         if it:
             it.orden = pos + 1
     db.commit()
-    notify()
+    notify(db)
     return {"ok": True}
 
 
@@ -91,7 +91,7 @@ def delete_item(iid: str, db: Session = Depends(get_db),
     db.flush()
     _rollup(db, pid)
     db.commit()
-    notify()
+    notify(db)
 
 
 # ---------- Subtareas de actividad ----------
@@ -109,7 +109,7 @@ def create_sub(data: SubtareaCreate, db: Session = Depends(get_db),
     db.add(it)
     db.commit()
     db.refresh(it)
-    notify()
+    notify(db)
     return it
 
 
@@ -128,7 +128,7 @@ def update_sub(sid: str, data: ItemUpdate, db: Session = Depends(get_db),
         setattr(it, f, v)
     db.commit()
     db.refresh(it)
-    notify()
+    notify(db)
     return it
 
 
@@ -140,7 +140,7 @@ def reorder_subs(data: ReorderRequest, db: Session = Depends(get_db),
         if it:
             it.orden = pos + 1
     db.commit()
-    notify()
+    notify(db)
     return {"ok": True}
 
 
@@ -152,4 +152,4 @@ def delete_sub(sid: str, db: Session = Depends(get_db),
         raise HTTPException(404, "Subtarea no encontrada")
     db.delete(it)
     db.commit()
-    notify()
+    notify(db)

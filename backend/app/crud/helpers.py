@@ -21,7 +21,8 @@ def key_of(s) -> str:
 def next_id(db: Session, model, prefix: str, pad: int) -> str:
     pat = re.compile(rf"^{re.escape(prefix)}(\d+)$", re.IGNORECASE)
     mx = 0
-    for (val,) in db.execute(select(model.id)):
+    # IDs globales: se mira la tabla completa (todas las organizaciones).
+    for (val,) in db.execute(select(model.id).execution_options(all_orgs=True)):
         mt = pat.match(norm(val))
         if mt:
             mx = max(mx, int(mt.group(1)))

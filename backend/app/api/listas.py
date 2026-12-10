@@ -38,7 +38,7 @@ def create_value(data: ListaCreate, db: Session = Depends(get_db),
     db.add(v)
     db.commit()
     db.refresh(v)
-    notify()
+    notify(db)
     return v
 
 
@@ -56,7 +56,7 @@ def update_value(vid: int, data: ListaUpdate, db: Session = Depends(get_db),
     v.value = new
     db.commit()
     db.refresh(v)
-    notify()
+    notify(db)
     return v
 
 
@@ -69,7 +69,7 @@ def delete_value(vid: int, db: Session = Depends(get_db),
     rename_list_refs(db, v.catalog, norm(v.value), "")
     db.delete(v)
     db.commit()
-    notify()
+    notify(db)
 
 
 @router.post("/reorder", response_model=list[ListaValorResponse])
@@ -83,5 +83,5 @@ def reorder(data: ListaReorder, db: Session = Depends(get_db),
             vals[vid].position = pos
     db.commit()
     out = sorted(vals.values(), key=lambda v: (v.position, v.id))
-    notify()
+    notify(db)
     return out

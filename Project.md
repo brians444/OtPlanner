@@ -160,11 +160,16 @@ PlannerOT/
 
 ---
 
-## 4. Modelo de datos (12 tablas)
+## 4. Modelo de datos (12 tablas de datos + usuarios y organizaciones)
+
+Multi-organización: todas las tablas de datos tienen `organizacion_id` y se filtran solas
+por la organización activa. Ver **[docs/MULTIORGANIZACION.md](docs/MULTIORGANIZACION.md)**.
 
 | Tabla | PK | Campos destacados |
 |---|---|---|
-| `users` | int | username, password_hash, display_name, is_admin, is_active |
+| `users` | int | username, password_hash, display_name, is_superadmin, is_active |
+| `organizaciones` | int | nombre, codigo_invitacion, invitacion_activa |
+| `membresias` | int | user_id, organizacion_id, rol (`admin`/`miembro`), estado (`activo`/`rechazado`) |
 | `proyectos` | `PRY-nnn` | proyecto, descripcion, responsable, responsable_tecnico, project_leader, area, yacimiento, instalacion, estado, prioridad, fecha_inicio, fecha_fin_estimada, avance, sprint, fase, etiqueta_1..5, comentarios, enlaces, modo_tareas (`Gantt`/`Checklist`), ultima_actualizacion |
 | `actividades` | `ACT-nnn` | proyecto_id, actividad, fecha_inicio, fecha_fin, avance, etiqueta, estado, depende_de, peso, orden |
 | `comentarios` | `CH-nnnn`* | actividad_id (vacío = chat de proyecto), proyecto_id, autor, fecha_hora, comentario |
@@ -367,7 +372,8 @@ La URL del backend se lee en runtime de `public/runtime-config.js`
 
 ### Credenciales iniciales
 
-`admin` / `admin123` (seed). Cambiarlas desde **Usuarios** tras el primer ingreso.
+`admin` / `admin123` (seed), como **superadmin** de la plataforma y admin de la
+"Organización principal". Cambiar la contraseña tras el primer ingreso.
 
 ---
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { NAV_ADMIN, NAV_ITEMS } from "./nav-items";
+import { OrgSwitcher } from "./org-switcher";
 
 export function Navbar({ onMenu }: { onMenu?: () => void }) {
   const pathname = usePathname();
@@ -38,6 +39,8 @@ export function Navbar({ onMenu }: { onMenu?: () => void }) {
           ))}
         </nav>
         <div className="flex-1 lg:hidden" />
+        <OrgSwitcher className="hidden sm:block shrink-0" />
+        <OrgSwitcher compact className="sm:hidden shrink-0" />
         <span className="hidden md:inline text-sm text-muted-foreground mr-2">
           {user?.display_name || user?.username}
         </span>

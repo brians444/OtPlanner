@@ -46,7 +46,7 @@ def create_com(data: ComentarioCreate, db: Session = Depends(get_db),
     db.add(c)
     db.commit()
     db.refresh(c)
-    notify()
+    notify(db)
     return c
 
 
@@ -61,7 +61,7 @@ def update_com(cid: str, data: ComentarioUpdate, db: Session = Depends(get_db),
     c.fecha_hora = datetime.now()
     db.commit()
     db.refresh(c)
-    notify()
+    notify(db)
     return c
 
 
@@ -74,4 +74,4 @@ def delete_com(cid: str, db: Session = Depends(get_db),
     _check_owner(c, u)
     db.delete(c)
     db.commit()
-    notify()
+    notify(db)

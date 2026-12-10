@@ -1,7 +1,8 @@
 import { api } from "./api";
 import type {
   Actividad, Ausencia, ChecklistItem, Comentario, Etiqueta, Hito,
-  HistorialCambio, ListaValor, Persona, Proyecto, Snapshot, Subtarea, Tarea, User,
+  HistorialCambio, ListaValor, Miembro, OrgAdmin, OrgDetalle, OrgOpcion, Persona, Proyecto,
+  Snapshot, Subtarea, Tarea, TokenPair, User,
 } from "./types";
 
 export const snapshotService = {
@@ -14,9 +15,36 @@ export const authService = {
     const r = await api.post("/auth/login", form, {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
     });
-    return r.data as { access_token: string; refresh_token: string };
+    return r.data as TokenPair;
   },
   me: async (): Promise<User> => (await api.get("/auth/me")).data,
+  organizaciones: async (): Promise<OrgOpcion[]> => (await api.get("/auth/organizaciones")).data,
+  seleccionar: async (organizacion_id: number): Promise<TokenPair> =>
+    (await api.post("/auth/seleccionar", { organizacion_id })).data,
+  unirse: async (codigo: string): Promise<TokenPair> =>
+    (await api.post("/auth/unirse", { codigo })).data,
+  crearOrganizacion: async (nombre: string): Promise<TokenPair> =>
+    (await api.post("/auth/crear-organizacion", { nombre })).data,
+  registroConfig: async (): Promise<{ registro_abierto: boolean }> =>
+    (await api.get("/auth/registro-config")).data,
+  registro: async (p: { codigo: string; username: string; password: string; display_name: string }):
+    Promise<TokenPair> => (await api.post("/auth/registro", p)).data,
+  registroOrganizacion: async (p: { organizacion: string; username: string; password: string; display_name: string }):
+    Promise<TokenPair> => (await api.post("/auth/registro-organizacion", p)).data,
+};
+
+export const orgService = {
+  get: async (): Promise<OrgDetalle> => (await api.get("/organizacion")).data,
+  update: async (payload: { nombre?: string; invitacion_activa?: boolean }): Promise<OrgDetalle> =>
+    (await api.put("/organizacion", payload)).data,
+  regenerarCodigo: async (): Promise<OrgDetalle> =>
+    (await api.post("/organizacion/regenerar-codigo")).data,
+};
+
+export const superadminService = {
+  organizaciones: async (): Promise<OrgAdmin[]> => (await api.get("/admin/organizaciones")).data,
+  crear: async (nombre: string): Promise<OrgAdmin> =>
+    (await api.post("/admin/organizaciones", { nombre })).data,
 };
 
 export const proyectoService = {
@@ -137,10 +165,10 @@ export const historialService = {
 };
 
 export const userService = {
-  list: async (): Promise<User[]> => (await api.get("/users")).data,
-  create: async (payload: Record<string, unknown>): Promise<User> =>
+  list: async (): Promise<Miembro[]> => (await api.get("/users")).data,
+  create: async (payload: Record<string, unknown>): Promise<Miembro> =>
     (await api.post("/users", payload)).data,
-  update: async (id: number, payload: Record<string, unknown>): Promise<User> =>
+  update: async (id: number, payload: Record<string, unknown>): Promise<Miembro> =>
     (await api.put(`/users/${id}`, payload)).data,
   remove: async (id: number) => (await api.delete(`/users/${id}`)).data,
 };

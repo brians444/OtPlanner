@@ -1,9 +1,52 @@
+export type Rol = "admin" | "miembro";
+
+/** Usuario autenticado. `is_admin` es el rol en la organización activa. */
 export interface User {
   id: number;
   username: string;
   display_name: string;
   is_admin: boolean;
   is_active: boolean;
+  is_superadmin: boolean;
+  organizacion: { id: number; nombre: string; rol: Rol } | null;
+}
+
+/** Usuario visto desde la organización activa (pantalla Usuarios). */
+export interface Miembro {
+  id: number;
+  username: string;
+  display_name: string;
+  is_admin: boolean;
+  is_active: boolean;
+  is_superadmin: boolean;
+  rol: Rol;
+  estado: "activo" | "rechazado";
+  otras_organizaciones: number;
+}
+
+export interface TokenPair {
+  access_token: string;
+  refresh_token: string;
+  organizacion_id: number | null;
+}
+
+export interface OrgOpcion { id: number; nombre: string; rol: Rol; es_miembro: boolean }
+
+export interface OrgDetalle {
+  id: number;
+  nombre: string;
+  rol: Rol;
+  invitacion_activa: boolean;
+  codigo_invitacion: string | null;
+}
+
+export interface OrgAdmin {
+  id: number;
+  nombre: string;
+  invitacion_activa: boolean;
+  miembros: number;
+  proyectos: number;
+  created_at: string | null;
 }
 
 export interface Proyecto {

@@ -58,10 +58,21 @@ async function tryRefresh(): Promise<string | null> {
   }
 }
 
+/** El backend responde 403 con este código cuando falta elegir organización (o se
+ *  perdió el acceso a la elegida): se manda al selector. */
+export function isOrgRequired(e: unknown): boolean {
+  return axios.isAxiosError(e) && e.response?.status === 403 &&
+    e.response?.data?.detail?.code === "org_required";
+}
+
 api.interceptors.response.use(
   (r) => r,
   async (error) => {
     const original = error.config;
+    if (isOrgRequired(error) && typeof window !== "undefined" &&
+        !window.location.pathname.startsWith("/organizaciones")) {
+      window.location.href = "/organizaciones";
+    }
     if (error.response?.status === 401 && !original._retry && getRefresh()) {
       original._retry = true;
       refreshing = refreshing || tryRefresh().finally(() => { refreshing = null; });
@@ -82,7 +93,8 @@ export function apiError(e: unknown): string {
   if (axios.isAxiosError(e)) {
     const d = e.response?.data?.detail;
     if (typeof d === "string") return d;
-    if (Array.isArray(d) && d[0]?.msg) return d[0].msg;
+    if (d && typeof d === "object" && typeof d.msg === "string") return d.msg;
+    if (Array.isArray(d) && d[0]?.msg) return String(d[0].msg).replace(/^Value error, /, "");
     return e.message;
   }
   return String(e);

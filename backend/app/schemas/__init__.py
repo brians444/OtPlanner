@@ -20,14 +20,38 @@ class TokenPair(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    # Organización que quedó activa en el token (None: hay que elegir una).
+    organizacion_id: Optional[int] = None
 
 
-class UserResponse(ORMModel):
+class OrgActiva(BaseModel):
+    id: int
+    nombre: str
+    rol: str
+
+
+class UserResponse(BaseModel):
+    """Usuario autenticado (/auth/me). is_admin es el rol en la organización activa."""
     id: int
     username: str
     display_name: str
     is_admin: bool
     is_active: bool
+    is_superadmin: bool = False
+    organizacion: Optional[OrgActiva] = None
+
+
+class MiembroResponse(BaseModel):
+    """Usuario visto desde la organización activa (pantalla Usuarios)."""
+    id: int
+    username: str
+    display_name: str
+    is_admin: bool
+    is_active: bool
+    is_superadmin: bool
+    rol: str
+    estado: str
+    otras_organizaciones: int = 0
 
 
 class UserCreate(BaseModel):
@@ -43,7 +67,73 @@ class UserUpdate(BaseModel):
     password: Optional[str] = Field(default=None, min_length=6)
     display_name: Optional[str] = None
     is_admin: Optional[bool] = None
+    # Membresía en la organización activa: "activo" o "rechazado".
+    estado: Optional[str] = Field(default=None, pattern="^(activo|rechazado)$")
+    # Cuenta global: solo el superadmin.
     is_active: Optional[bool] = None
+
+    _pw = field_validator("password")(_check_password_bytes)
+
+
+# ---------- Organizaciones ----------
+class OrgOpcion(BaseModel):
+    id: int
+    nombre: str
+    rol: str
+    es_miembro: bool
+
+
+class OrgDetalle(BaseModel):
+    id: int
+    nombre: str
+    rol: str
+    invitacion_activa: bool
+    # Solo para admins de la organización.
+    codigo_invitacion: Optional[str] = None
+
+
+class OrgUpdate(BaseModel):
+    nombre: Optional[str] = Field(default=None, min_length=2, max_length=150)
+    invitacion_activa: Optional[bool] = None
+
+
+class OrgCreate(BaseModel):
+    nombre: str = Field(min_length=2, max_length=150)
+
+
+class OrgAdminResponse(BaseModel):
+    id: int
+    nombre: str
+    invitacion_activa: bool
+    miembros: int
+    proyectos: int
+    created_at: Optional[datetime] = None
+
+
+class SeleccionarOrg(BaseModel):
+    organizacion_id: int
+
+
+class UnirseOrg(BaseModel):
+    codigo: str = Field(min_length=4, max_length=40)
+
+
+class RegistroCodigo(BaseModel):
+    """Alta de usuario nuevo con el código de invitación de una organización."""
+    codigo: str = Field(min_length=4, max_length=40)
+    username: str = Field(min_length=2, max_length=80)
+    password: str = Field(min_length=8)
+    display_name: str = Field(default="", max_length=120)
+
+    _pw = field_validator("password")(_check_password_bytes)
+
+
+class RegistroOrganizacion(BaseModel):
+    """Alta de usuario nuevo que crea su propia organización y queda como admin."""
+    organizacion: str = Field(min_length=2, max_length=150)
+    username: str = Field(min_length=2, max_length=80)
+    password: str = Field(min_length=8)
+    display_name: str = Field(default="", max_length=120)
 
     _pw = field_validator("password")(_check_password_bytes)
 
