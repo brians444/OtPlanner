@@ -38,6 +38,10 @@ REM Version del bundle: fecha + commit corto (si hay git)
 for /f %%d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmm"') do set "STAMP=%%d"
 set "COMMIT=nogit"
 for /f %%c in ('git -C "%ROOT%" rev-parse --short HEAD 2^>nul') do set "COMMIT=%%c"
+REM Con cambios sin commitear el bundle no corresponde a ese commit: se marca en el nombre.
+set "DIRTY="
+git -C "%ROOT%" status --porcelain 2>nul | findstr . >nul && set "DIRTY=1"
+if defined DIRTY set "COMMIT=%COMMIT%-dirty"
 set "BUNDLE_NAME=PlannerOT-%STAMP%-%COMMIT%"
 
 echo ============================================================
@@ -48,7 +52,10 @@ REM --- Prerrequisitos ---
 where npm >nul 2>&1 || (echo ERROR: npm no encontrado. Instalar Node.js en esta maquina. & goto :fail)
 where powershell >nul 2>&1 || (echo ERROR: powershell no encontrado. & goto :fail)
 if not exist "%CURL%" (echo ERROR: curl.exe no encontrado ^(Windows 10 1803+^). & goto :fail)
-git -C "%ROOT%" status --porcelain 2>nul | findstr . >nul && echo AVISO: hay cambios sin commitear; el bundle incluye el arbol de trabajo actual.
+if defined DIRTY (
+    echo AVISO: hay cambios sin commitear. El bundle incluye el arbol de trabajo actual
+    echo        y se marca como "-dirty". Para un release, commitear y volver a generarlo.
+)
 
 REM --- Limpiar build anterior (conserva descargas en cache) ---
 if exist "%BUNDLE_DIR%" rmdir /s /q "%BUNDLE_DIR%"
@@ -160,11 +167,13 @@ echo.
 echo [7/7] Scripts, documentacion y ZIP...
 copy /y "%ROOT%\scripts\offline\*.bat" "%BUNDLE_DIR%\scripts\" >nul || goto :fail
 copy /y "%ROOT%\docs\INSTALACION_OFFLINE.md" "%BUNDLE_DIR%\docs\" >nul || goto :fail
+copy /y "%ROOT%\docs\MULTIORGANIZACION.md" "%BUNDLE_DIR%\docs\" >nul || goto :fail
 copy /y "%ROOT%\README.md" "%BUNDLE_DIR%\docs\" >nul
 
 > "%BUNDLE_DIR%\VERSION.txt" (
     echo PlannerOT %BUNDLE_NAME%
     echo Commit:  %COMMIT%
+    if defined DIRTY echo          ^(con cambios sin commitear: no reproducible desde git^)
     echo Python:  %PYTHON_VERSION% embebido
     echo Node.js: %NODE_VERSION%
     echo NSSM:    %NSSM_VERSION%
