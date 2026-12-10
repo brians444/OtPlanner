@@ -30,7 +30,12 @@ JWT, roles, WebSocket y API REST documentada.
 - **Etiquetas y listas desplegables** con renombrado que **propaga** a todos los usos.
 - **Personal y ausencias** (Vacaciones/Trámite/Franco/Franco Generado) con matemática de francos.
 - **Historial de cambios** auditado por usuario y fecha.
-- **Multiusuario en tiempo real**: cada cambio se broadcastea por WebSocket a todas las sesiones.
+- **Multi-organización**: cada organización tiene sus propios proyectos y datos. Se crea desde
+  `/registro`, se invita con un código y un usuario puede pertenecer a varias (elige cuál
+  abrir al entrar). Roles admin y miembro por organización, y superadmin de plataforma.
+  Ver [docs/MULTIORGANIZACION.md](docs/MULTIORGANIZACION.md).
+- **Multiusuario en tiempo real**: cada cambio se broadcastea por WebSocket a las sesiones
+  de la misma organización.
 - **Excel compatible con el Planner original**: export/import de las 11 hojas (`Proyectos`,
   `Actividades`, `Etiquetas`, `Listas`, `Comentarios_Act`, `Historial_Cambios`, `Subtareas`,
   `Hitos`, `Personal`, `Ausencias`, `Checklist_Proyecto`).
@@ -92,7 +97,9 @@ La URL del backend se edita en `frontend/public/runtime-config.js` sin necesidad
 
 ### 3. Ingresar
 
-Usuario inicial del seed: **`admin` / `admin123`** (cambiarla en *Usuarios* tras el primer ingreso).
+Usuario inicial del seed: **`admin` / `admin123`**, superadmin de la plataforma (cambiar la
+contraseña tras el primer ingreso). Otros usuarios se registran en `/registro`: con el código
+de invitación de una organización o creando la suya.
 
 ## Tests
 

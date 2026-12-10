@@ -48,7 +48,7 @@ def create_tarea(data: TareaCreate, db: Session = Depends(get_db),
     db.add(t)
     db.commit()
     db.refresh(t)
-    notify()
+    notify(db)
     return t
 
 
@@ -73,7 +73,7 @@ def update_tarea(tid: str, data: TareaUpdate, db: Session = Depends(get_db),
         setattr(t, f, v)
     db.commit()
     db.refresh(t)
-    notify()
+    notify(db)
     return t
 
 
@@ -92,7 +92,7 @@ def move_tarea(tid: str, data: TareaMove, db: Session = Depends(get_db),
             t.fecha_fin = t.fecha_fin + timedelta(days=data.delta_days)
     db.commit()
     db.refresh(t)
-    notify()
+    notify(db)
     return t
 
 
@@ -104,4 +104,4 @@ def delete_tarea(tid: str, db: Session = Depends(get_db),
         raise HTTPException(404, "Tarea no encontrada")
     db.delete(t)
     db.commit()
-    notify()
+    notify(db)

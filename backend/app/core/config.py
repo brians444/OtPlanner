@@ -58,6 +58,14 @@ class SeedSettings(BaseSettings):
 
 class RateLimitSettings(BaseSettings):
     login: str = "10/minute"
+    registro: str = "5/minute"
+
+
+class OrganizacionesSettings(BaseSettings):
+    # True: cualquiera puede crear su organización desde /registro. False: solo el
+    # superadmin crea organizaciones (los demás se suman con un código de invitación).
+    registro_abierto: bool = True
+    nombre_inicial: str = "Organización principal"
 
 
 class Settings(BaseSettings):
@@ -66,6 +74,7 @@ class Settings(BaseSettings):
     server: ServerSettings
     seed: SeedSettings = SeedSettings()
     rate_limit: RateLimitSettings = RateLimitSettings()
+    organizaciones: OrganizacionesSettings = OrganizacionesSettings()
 
 
 def load_config() -> Settings:

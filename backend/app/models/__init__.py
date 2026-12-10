@@ -1,9 +1,15 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text,
+                        UniqueConstraint, func)
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from ..core.database import Base
+
+ROL_ADMIN = "admin"
+ROL_MIEMBRO = "miembro"
+ESTADO_ACTIVO = "activo"
+ESTADO_RECHAZADO = "rechazado"
 
 
 class User(Base):
@@ -12,12 +18,51 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(80), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(120), default="")
     hashed_password: Mapped[str] = mapped_column(String(128))
-    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Administra la plataforma completa: crea organizaciones y entra a cualquiera.
+    is_superadmin: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
+    # No son columnas: rol y organización activa del request, los fija deps.get_token_user.
+    is_admin = False
+    organizacion_activa = None
 
-class Proyecto(Base):
+
+class Organizacion(Base):
+    __tablename__ = "organizaciones"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150))
+    # Código aleatorio para registrarse/unirse; se puede regenerar o desactivar.
+    codigo_invitacion: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    invitacion_activa: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Membresia(Base):
+    """Pertenencia de un usuario a una organización (un usuario puede estar en varias)."""
+    __tablename__ = "membresias"
+    __table_args__ = (UniqueConstraint("user_id", "organizacion_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    organizacion_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    rol: Mapped[str] = mapped_column(String(20), default=ROL_MIEMBRO)
+    estado: Mapped[str] = mapped_column(String(20), default=ESTADO_ACTIVO)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class TenantMixin:
+    """Datos que pertenecen a una organización. El filtro en las consultas y el valor al
+    insertar los pone app.core.tenancy a partir de la organización activa de la sesión."""
+
+    @declared_attr
+    def organizacion_id(cls) -> Mapped[int]:
+        return mapped_column(Integer, ForeignKey("organizaciones.id", ondelete="CASCADE"),
+                             index=True)
+
+
+class Proyecto(TenantMixin, Base):
     __tablename__ = "proyectos"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # PRY-001
     proyecto: Mapped[str] = mapped_column(String(300))
@@ -46,7 +91,7 @@ class Proyecto(Base):
     modo_tareas: Mapped[str] = mapped_column(String(20), default="Gantt")
 
 
-class Actividad(Base):
+class Actividad(TenantMixin, Base):
     __tablename__ = "actividades"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # ACT-001
     proyecto_id: Mapped[str] = mapped_column(
@@ -62,7 +107,7 @@ class Actividad(Base):
     orden: Mapped[int] = mapped_column(Integer, default=0)
 
 
-class Comentario(Base):
+class Comentario(TenantMixin, Base):
     __tablename__ = "comentarios"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # COM-001
     actividad_id: Mapped[str] = mapped_column(String(20), default="", index=True)
@@ -72,7 +117,7 @@ class Comentario(Base):
     comentario: Mapped[str] = mapped_column(Text)
 
 
-class Subtarea(Base):
+class Subtarea(TenantMixin, Base):
     __tablename__ = "subtareas"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # SUB-001
     actividad_id: Mapped[str] = mapped_column(String(20), index=True)
@@ -84,7 +129,7 @@ class Subtarea(Base):
     demanda: Mapped[str] = mapped_column(String(20), default="Media")
 
 
-class ChecklistItem(Base):
+class ChecklistItem(TenantMixin, Base):
     __tablename__ = "checklist_proyecto"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # CHK-0001
     proyecto_id: Mapped[str] = mapped_column(
@@ -96,7 +141,7 @@ class ChecklistItem(Base):
     demanda: Mapped[str] = mapped_column(String(20), default="Media")
 
 
-class Hito(Base):
+class Hito(TenantMixin, Base):
     __tablename__ = "hitos"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # HITO-001
     proyecto_id: Mapped[str] = mapped_column(
@@ -106,16 +151,17 @@ class Hito(Base):
     estado: Mapped[str] = mapped_column(String(40), default="Pendiente")
 
 
-class Etiqueta(Base):
+class Etiqueta(TenantMixin, Base):
     __tablename__ = "etiquetas"
+    __table_args__ = (UniqueConstraint("organizacion_id", "etiqueta"),)
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # ET-01
-    etiqueta: Mapped[str] = mapped_column(String(120), unique=True)
+    etiqueta: Mapped[str] = mapped_column(String(120))
     categoria: Mapped[str] = mapped_column(String(80), default="Otro")
     color_hex: Mapped[str] = mapped_column(String(10), default="2C7BE5")
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
-class ListaValor(Base):
+class ListaValor(TenantMixin, Base):
     __tablename__ = "lista_valores"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     catalog: Mapped[str] = mapped_column(String(40), index=True)
@@ -123,10 +169,11 @@ class ListaValor(Base):
     position: Mapped[int] = mapped_column(Integer, default=0)
 
 
-class Persona(Base):
+class Persona(TenantMixin, Base):
     __tablename__ = "personal"
+    __table_args__ = (UniqueConstraint("organizacion_id", "nombre"),)
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # PER-001
-    nombre: Mapped[str] = mapped_column(String(150), unique=True)
+    nombre: Mapped[str] = mapped_column(String(150))
     puesto: Mapped[str] = mapped_column(String(120), default="")
     area: Mapped[str] = mapped_column(String(120), default="")
     legajo: Mapped[str] = mapped_column(String(60), default="")
@@ -136,7 +183,7 @@ class Persona(Base):
     notas: Mapped[str] = mapped_column(Text, default="")
 
 
-class Ausencia(Base):
+class Ausencia(TenantMixin, Base):
     __tablename__ = "ausencias"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # AUS-0001
     persona_id: Mapped[str] = mapped_column(
@@ -147,7 +194,7 @@ class Ausencia(Base):
     notas: Mapped[str] = mapped_column(Text, default="")
 
 
-class Tarea(Base):
+class Tarea(TenantMixin, Base):
     __tablename__ = "tareas"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # TAR-001
     titulo: Mapped[str] = mapped_column(String(300))
@@ -161,7 +208,7 @@ class Tarea(Base):
     orden: Mapped[int] = mapped_column(Integer, default=0)
 
 
-class HistorialCambio(Base):
+class HistorialCambio(TenantMixin, Base):
     __tablename__ = "historial_cambios"
     id: Mapped[str] = mapped_column(String(20), primary_key=True)  # CH-0001
     proyecto_id: Mapped[str] = mapped_column(String(20), default="", index=True)
@@ -170,3 +217,11 @@ class HistorialCambio(Base):
     valor_nuevo: Mapped[str] = mapped_column(Text, default="")
     usuario: Mapped[str] = mapped_column(String(120), default="")
     fecha_hora: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
+TENANT_MODELS = [Proyecto, Actividad, Comentario, Subtarea, ChecklistItem, Hito, Etiqueta,
+                 ListaValor, Persona, Ausencia, Tarea, HistorialCambio]
+
+from ..core.tenancy import install as _install_tenancy  # noqa: E402
+
+_install_tenancy(TENANT_MODELS)

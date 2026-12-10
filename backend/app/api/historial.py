@@ -32,7 +32,7 @@ def delete_entry(hid: str, db: Session = Depends(get_db),
         raise HTTPException(404, "Registro no encontrado")
     db.delete(h)
     db.commit()
-    notify()
+    notify(db)
 
 
 @router.delete("", status_code=204)
@@ -43,4 +43,4 @@ def clear_historial(proyecto_id: str = "", db: Session = Depends(get_db),
         q = q.where(m.HistorialCambio.proyecto_id == norm(proyecto_id))
     db.execute(q)
     db.commit()
-    notify()
+    notify(db)

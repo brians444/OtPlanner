@@ -62,7 +62,7 @@ def create_proyecto(data: ProyectoCreate, db: Session = Depends(get_db),
                f"{p.proyecto} [{p.modo_tareas}]", u.display_name or u.username)
     db.commit()
     db.refresh(p)
-    notify()
+    notify(db)
     return p
 
 
@@ -86,7 +86,7 @@ def update_proyecto(pid: str, data: ProyectoUpdate, db: Session = Depends(get_db
     touch(p)
     db.commit()
     db.refresh(p)
-    notify()
+    notify(db)
     return p
 
 
@@ -105,7 +105,7 @@ def change_estado(pid: str, data: EstadoPatch, db: Session = Depends(get_db),
     touch(p)
     db.commit()
     db.refresh(p)
-    notify()
+    notify(db)
     return p
 
 
@@ -123,7 +123,7 @@ def update_notes(pid: str, data: NotesUpdate, db: Session = Depends(get_db),
     touch(p)
     db.commit()
     db.refresh(p)
-    notify()
+    notify(db)
     return p
 
 
@@ -136,7 +136,7 @@ def duplicate(pid: str, db: Session = Depends(get_db),
     copy = duplicate_project(db, src, u.display_name or u.username)
     db.commit()
     db.refresh(copy)
-    notify()
+    notify(db)
     return copy
 
 
@@ -145,7 +145,7 @@ def recalc_acts(pid: str, db: Session = Depends(get_db),
                 u: m.User = Depends(get_current_active_user)):
     changed = recalc_all_acts(db, pid)
     db.commit()
-    notify()
+    notify(db)
     return {"changed": changed}
 
 
@@ -154,4 +154,4 @@ def delete_proyecto(pid: str, db: Session = Depends(get_db),
                     u: m.User = Depends(get_current_active_user)):
     delete_project_cascade(db, pid, u.display_name or u.username)
     db.commit()
-    notify()
+    notify(db)

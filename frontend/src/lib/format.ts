@@ -69,3 +69,13 @@ export function initials(name: string): string {
   return norm(name).split(/\s+/).filter(Boolean).slice(0, 2)
     .map((w) => w[0]!.toUpperCase()).join("") || "?";
 }
+/** Código de invitación en grupos de 4 para leerlo/dictarlo: K7QM2XPR9DZZ → K7QM-2XPR-9DZZ. */
+export function formatCodigo(c: string | null | undefined): string {
+  return (c || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().match(/.{1,4}/g)?.join("-") ?? "";
+}
+
+/** Link de registro con el código ya cargado. */
+export function linkInvitacion(codigo: string): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}/registro?codigo=${encodeURIComponent(formatCodigo(codigo))}`;
+}

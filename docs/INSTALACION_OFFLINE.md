@@ -55,6 +55,13 @@ apuntando a la misma carpeta. El instalador:
 > Las columnas nuevas en tablas existentes no se migran solas (no hay migraciones Alembic
 > todavía). Si una versión las agrega, se indicará en sus notas.
 
+> **Actualización a multi-organización:** al primer arranque, la base anterior se migra sola.
+> Antes de hacerlo guarda `plannerot.db.pre-multiorg-<fecha>.bak` junto a la base. Todos los
+> datos y usuarios quedan en la "Organización principal" y `admin` queda como superadmin.
+> Por defecto cualquiera puede crear su organización desde `/registro`; en un servidor
+> interno conviene evaluar `organizaciones.registro_abierto: false` en `config.yaml`.
+> Ver [MULTIORGANIZACION.md](MULTIORGANIZACION.md).
+
 ## 4. Operación
 
 Scripts en `<instalación>\scripts\` (ejecutar como administrador):

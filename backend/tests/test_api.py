@@ -278,11 +278,18 @@ def test_users_admin(client, auth):
     h = {"Authorization": f"Bearer {tok['access_token']}"}
     assert client.get("/api/users", headers=h).status_code == 403
     assert client.get("/api/snapshot", headers=h).status_code == 200
-    r = client.put(f"/api/users/{uid}", headers=auth, json={"is_active": False})
-    assert r.json()["is_active"] is False
+    # El admin de la organización no desactiva cuentas globales: rechaza la membresía.
+    assert client.put(f"/api/users/{uid}", headers=auth,
+                      json={"is_active": False}).status_code == 403
+    r = client.put(f"/api/users/{uid}", headers=auth, json={"estado": "rechazado"})
+    assert r.status_code == 200 and r.json()["estado"] == "rechazado"
+    # Efecto inmediato sobre el token ya emitido...
+    r = client.get("/api/snapshot", headers=h)
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "org_required"
+    # ...y el login ya no entra a esa organización.
     r = client.post("/api/auth/login",
                     data={"username": "operador", "password": "secreto1"})
-    assert r.status_code == 400
+    assert r.status_code == 200 and r.json()["organizacion_id"] is None
 
 
 def test_excel_roundtrip(client, auth, proyecto):

@@ -4,7 +4,7 @@
     python manage.py init-config --public-host H    Genera config.yaml con secret JWT aleatorio
     python manage.py set-cors --public-host H       Actualiza los orígenes CORS de config.yaml
     python manage.py init-db                        Crea tablas, admin inicial y catálogos
-    python manage.py set-password [usuario]         Cambia (o crea como admin) la contraseña
+    python manage.py set-password [usuario]         Cambia (o crea como superadmin) la contraseña
 
 Pensado para el bundle offline (Python embebido), pero funciona igual con el .venv de desarrollo.
 """
@@ -110,9 +110,11 @@ def cmd_set_password(a) -> int:
             u.is_active = True
             msg = f"Contraseña de '{username}' actualizada."
         else:
+            # Recuperación de acceso: se crea como superadmin (entra a todas las organizaciones).
             db.add(m.User(username=username, display_name=username,
-                          hashed_password=get_password_hash(p1), is_admin=True, is_active=True))
-            msg = f"Usuario administrador '{username}' creado."
+                          hashed_password=get_password_hash(p1), is_superadmin=True,
+                          is_active=True))
+            msg = f"Usuario superadmin '{username}' creado."
         db.commit()
     finally:
         db.close()

@@ -44,5 +44,5 @@ def import_excel(file: UploadFile = File(...), replace: bool = True,
         raise HTTPException(422, "El archivo no tiene una hoja 'Proyectos'")
     counts = import_workbook(db, wb, replace=replace)
     db.commit()
-    notify()
+    notify(db)
     return {"imported": counts}
