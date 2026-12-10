@@ -10,7 +10,24 @@ JWT, roles, WebSocket y API REST documentada.
 
 ![Tablero Kanban](docs/screenshots/tablero.png)
 
-![Gantt de proyecto](docs/screenshots/proyecto-gantt.png)
+![Gantt de proyecto con dependencias](docs/screenshots/proyecto-gantt.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/plan-mensual.png" alt="Plan mensual"><br><sub><b>Plan mensual</b>: tareas por persona, ausencias y horas por semana.</sub></td>
+    <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Dashboard"><br><sub><b>Dashboard</b>: estado, prioridad, carga por responsable y área.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/organizaciones.png" alt="Selector de organización"><br><sub><b>Multi-organización</b>: el usuario elige qué organización abrir.</sub></td>
+    <td><img src="docs/screenshots/usuarios.png" alt="Usuarios e invitación"><br><sub><b>Usuarios</b>: código de invitación, roles y rechazo de miembros.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/registro.png" alt="Registro con código"><br><sub><b>Registro</b>: con el link de invitación el código ya viene cargado.</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+<sub>Capturas generadas con el dataset ficticio de <code>scripts/generate_demo_xlsx.py</code>.</sub>
 
 ---
 
@@ -29,6 +46,8 @@ JWT, roles, WebSocket y API REST documentada.
   vencer y horas de checklist.
 - **Etiquetas y listas desplegables** con renombrado que **propaga** a todos los usos.
 - **Personal y ausencias** (Vacaciones/Trámite/Franco/Franco Generado) con matemática de francos.
+- **Plan mensual**: tareas cargadas a mano por persona, independientes de los proyectos, con
+  arrastre para reprogramar o reasignar, ausencias del equipo y horas por semana.
 - **Historial de cambios** auditado por usuario y fecha.
 - **Multi-organización**: cada organización tiene sus propios proyectos y datos. Se crea desde
   `/registro`, se invita con un código y un usuario puede pertenecer a varias (elige cuál
@@ -36,11 +55,12 @@ JWT, roles, WebSocket y API REST documentada.
   Ver [docs/MULTIORGANIZACION.md](docs/MULTIORGANIZACION.md).
 - **Multiusuario en tiempo real**: cada cambio se broadcastea por WebSocket a las sesiones
   de la misma organización.
-- **Excel compatible con el Planner original**: export/import de las 11 hojas (`Proyectos`,
+- **Excel compatible con el Planner original**: export/import de las hojas `Proyectos`,
   `Actividades`, `Etiquetas`, `Listas`, `Comentarios_Act`, `Historial_Cambios`, `Subtareas`,
-  `Hitos`, `Personal`, `Ausencias`, `Checklist_Proyecto`).
+  `Hitos`, `Personal`, `Ausencias`, `Checklist_Proyecto` y `Tareas` (plan mensual). El import
+  reemplaza los datos de la organización activa.
 - **Modo oscuro**, navegación barra superior o sidebar, 4 estilos de tabla, impresión,
-  y diseño responsive (el tablero scrollea horizontal en móvil).
+  y diseño responsive (menú lateral por debajo de 1280 px; el tablero scrollea horizontal en móvil).
 
 ## Stack
 
@@ -97,8 +117,10 @@ La URL del backend se edita en `frontend/public/runtime-config.js` sin necesidad
 
 ### 3. Ingresar
 
-Usuario inicial del seed: **`admin` / `admin123`**, superadmin de la plataforma (cambiar la
-contraseña tras el primer ingreso). Otros usuarios se registran en `/registro`: con el código
+Usuario inicial del seed en desarrollo: **`admin` / `admin123`** (`seed.admin_password` de
+`config.yaml`), superadmin de la plataforma; cambiarla con
+`.venv/Scripts/python manage.py set-password admin`. El instalador offline pide la contraseña
+y no usa ese valor. Otros usuarios se registran en `/registro`: con el código
 de invitación de una organización o creando la suya.
 
 ## Tests
@@ -114,7 +136,7 @@ backend/    API FastAPI: core (config/db/security/ws), models, schemas, crud (re
 frontend/   Next.js App Router: lib (api/services/types), hooks, components (board/project/personal/ui), app/(app)
 base_docs/  Kanban.html original, demo.xlsx (seed ficticio), arch.md y style.md (documentos base)
 scripts/    dev.bat (desarrollo), build-bundle.bat + offline/ (instalación offline), generate_demo_xlsx.py
-docs/       Capturas de la aplicación
+docs/       Instalación offline, multi-organización y capturas (screenshots/)
 Project.md  Documentación completa: arquitectura, modelo de datos, reglas de negocio, API, paridad
 ```
 

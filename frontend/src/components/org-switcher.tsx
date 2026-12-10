@@ -19,8 +19,9 @@ export function OrgSwitcher({ compact, full, className }: {
         className={cn("gap-2 max-w-full", compact ? "w-9 px-0 justify-center" : "justify-start",
           full && !compact && "w-full")}>
         <Building2 className="h-4 w-4 shrink-0" />
-        {!compact && <span className={cn("truncate", full ? "flex-1 text-left" : "max-w-[14rem]")}>{org.nombre}</span>}
-        {!compact && <ArrowLeftRight className="h-3 w-3 shrink-0 text-muted-foreground" />}
+        {!compact && <span className={cn("truncate", full ? "flex-1 text-left" : "max-w-[7rem] min-[1900px]:max-w-[14rem]")}>{org.nombre}</span>}
+        {!compact && <ArrowLeftRight className={cn("h-3 w-3 shrink-0 text-muted-foreground",
+          !full && "hidden min-[1900px]:block")} />}
       </Button>
     </Link>
   );
